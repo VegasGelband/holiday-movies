@@ -517,7 +517,8 @@
       state.genre = ''; state.tags.clear(); state.search = ''; $('search').value = '';
       renderList();
     }
-    const suggestCta = '<div class="suggest-cta">Don’t see a favorite? <button type="button" class="linkbtn" data-suggest>Suggest a movie</button></div>';
+    // A function (not a const) so it exists even when cached data renders before this line runs.
+    function suggestCta() { return '<div class="suggest-cta">Don’t see a favorite? <button type="button" class="linkbtn" data-suggest>Suggest a movie</button></div>'; }
     function bindListExtras() {
       $('list').querySelectorAll('[data-suggest]').forEach((b) => b.addEventListener('click', openSuggest));
       $('list').querySelectorAll('[data-clear]').forEach((b) => b.addEventListener('click', clearFilters));
@@ -533,7 +534,7 @@
         (!q || haystack(m).includes(q))
       );
       if (!movies.length) {
-        $('list').innerHTML = '<div class="empty">No movies match.<br><button type="button" class="linkbtn" data-clear>Clear search and filters</button></div>' + suggestCta;
+        $('list').innerHTML = '<div class="empty">No movies match.<br><button type="button" class="linkbtn" data-clear>Clear search and filters</button></div>' + suggestCta();
         return bindListExtras();
       }
 
@@ -556,7 +557,7 @@
           (m.tag ? '<span class="tag" title="' + esc(tagLabel(m.tag)) + '"><span class="dot" style="background:' + esc(tagColor(m.tag)) + '"></span>' + esc(m.tag) + '</span>' : '') +
           '</span></span></button>'
         ).join('') + '</div></section>'
-      ).join('') + suggestCta;
+      ).join('') + suggestCta();
       bindListExtras();
       $('list').querySelectorAll('.card').forEach((c) => c.addEventListener('click', () => openDetails(c.dataset.id)));
     }
@@ -576,7 +577,7 @@
             (m.tag ? '<span class="dot bdot" title="' + esc(tagLabel(m.tag)) + '" style="background:' + esc(tagColor(m.tag)) + '"></span>' : '') +
             '</button></li>'
           ).join('') + '</ul></details>';
-      }).join('') + '</div>' + suggestCta;
+      }).join('') + '</div>' + suggestCta();
       bindListExtras();
       $('list').querySelectorAll('.basic li button').forEach((b) => b.addEventListener('click', () => openDetails(b.dataset.id)));
       $('list').querySelectorAll('.basic details').forEach((d) => d.addEventListener('toggle', () => {
