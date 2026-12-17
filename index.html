@@ -220,13 +220,14 @@
       border: 0; border-radius: 10px; padding: 0 14px; font: 700 14px Inter, sans-serif; cursor: pointer;
       transition: transform .15s;
     }
-    .pick-btn:hover { transform: rotate(-2deg) scale(1.03); }
+    @media (hover: hover) { .pick-btn:hover { transform: rotate(-2deg) scale(1.03); } }
     #picker { width: min(460px, calc(100vw - 32px)); }
     .p-wrap { padding: 22px; position: relative; }
     .p-kicker { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; margin: 0 40px 6px 0; }
     .p-dots { display: flex; gap: 5px; margin-bottom: 14px; }
     .p-dots span { height: 4px; flex: 1; border-radius: 2px; background: var(--line); }
     .p-dots span.on { background: var(--accent); }
+    #picker h3:focus { outline: none; }
     #picker h3 { font-family: Fraunces, Georgia, serif; font-size: 24px; line-height: 1.2; margin: 0 40px 4px 0; }
     .p-hint { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
     .p-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
@@ -235,7 +236,10 @@
       background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px;
       padding: 12px 14px; font: 600 15px Inter, sans-serif; transition: border-color .15s, transform .1s;
     }
-    .p-opt:hover, .p-opt:focus-visible { border-color: var(--accent); outline: none; }
+    .p-opt:focus-visible { border-color: var(--accent); outline: none; }
+    /* Hover only where there's a real pointer: on phones a tap leaves :hover stuck on
+       whatever button lands under the finger on the next question. */
+    @media (hover: hover) { .p-opt:hover { border-color: var(--accent); } }
     .p-opt:active { transform: scale(.98); }
     .p-opt .e { font-size: 22px; width: 28px; text-align: center; flex: none; }
     .p-opt small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; margin-top: 2px; }
@@ -263,7 +267,7 @@
     .p-actions .p-row { display: flex; gap: 8px; }
     .p-actions .p-row button { flex: 1; }
     .ghost-btn { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 11px; font: 600 14px Inter, sans-serif; cursor: pointer; }
-    .ghost-btn:hover { border-color: var(--accent); }
+    @media (hover: hover) { .ghost-btn:hover { border-color: var(--accent); } }
     .p-result.spinning h3, .p-result.spinning .p-poster { filter: blur(1px); }
     .p-result.landed .p-poster { animation: land .45s cubic-bezier(.2,1.6,.4,1); }
     @keyframes land { from { transform: scale(.85) rotate(-4deg); } to { transform: none; } }
@@ -843,8 +847,8 @@
         else { if (b.dataset.nav === 'skip') delete pick.answers[q.id]; pick.step++; }
         renderPickerStep();
       }));
-      const first = $('p-content').querySelector('.p-opt, .p-chip');
-      if (first) first.focus();
+      // Focus the question (not an answer) so nothing looks pre-selected; screen readers read it out.
+      const title = $('p-title'); title.tabIndex = -1; title.focus({ preventScroll: true });
     }
 
     // Hard limits (👎 genres, scare/gross ceilings, "just one movie") rule movies out;
