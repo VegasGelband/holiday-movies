@@ -3,7 +3,7 @@
  * "Halloween, Thanksgiving, & Christmas Movie List" spreadsheet.
  *
  * Movies come from the clean "(site)" tabs (one movie per row, with poster,
- * director, writers and stars). The intro notes come from the original tabs.
+ * director, writers, and stars). The intro notes come from the original tabs.
  */
 
 const SPREADSHEET_ID = '1BpxIHzHDl8zPFo9gooGXaCB5ogaratUmO50FNVbowfU';
@@ -232,7 +232,7 @@ function authorize() {
 // confirm page here (so an email link scanner can't approve anything), and the
 // tap on that page does the work:
 //   Approve → adds the movie to that holiday's "(site)" tab with "Hide on Site"
-//             ticked (fill in genre, poster, etc. and untick it to publish),
+//             ticked (fill in genre, poster, etc., and untick it to publish),
 //             ticks "Added?" and sets Status to "Approved".
 //   Decline → sets Status to "Declined".
 // Links are signed with a secret kept in Script Properties, so nobody else can
@@ -403,7 +403,7 @@ function applyReview_(p, f) {
     clearCache();
     return '<h1>✅ Approved</h1><p>' + escHtml_(f.s.title) + ' (' + escHtml_(f.s.year) + ') was added to the <b>' +
       escHtml_(h.dataTab) + '</b> tab, hidden for now.</p>' +
-      '<p class="muted">Fill in its genre, poster and other details in the sheet, then untick "Hide on Site" to show it.</p>';
+      '<p class="muted">Fill in its genre, poster, and other details in the sheet, then untick "Hide on Site" to show it.</p>';
   } finally {
     lock.releaseLock();
   }
