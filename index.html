@@ -213,6 +213,62 @@
     #about .legend-row { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; }
     #about .legend-row span { display: inline-flex; align-items: center; gap: 6px; }
 
+    /* Pick for me */
+    .pick-btn {
+      flex: none; display: inline-flex; align-items: center; gap: 4px; background: var(--accent); color: var(--accent-ink);
+      border: 0; border-radius: 10px; padding: 0 14px; font: 700 14px Inter, sans-serif; cursor: pointer;
+      transition: transform .15s;
+    }
+    .pick-btn:hover { transform: rotate(-2deg) scale(1.03); }
+    #picker { width: min(460px, calc(100vw - 32px)); }
+    .p-wrap { padding: 22px; position: relative; }
+    .p-kicker { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; margin: 0 40px 6px 0; }
+    .p-dots { display: flex; gap: 5px; margin-bottom: 14px; }
+    .p-dots span { height: 4px; flex: 1; border-radius: 2px; background: var(--line); }
+    .p-dots span.on { background: var(--accent); }
+    #picker h3 { font-family: Fraunces, Georgia, serif; font-size: 24px; line-height: 1.2; margin: 0 40px 4px 0; }
+    .p-hint { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+    .p-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+    .p-opt {
+      display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; cursor: pointer;
+      background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px;
+      padding: 12px 14px; font: 600 15px Inter, sans-serif; transition: border-color .15s, transform .1s;
+    }
+    .p-opt:hover, .p-opt:focus-visible { border-color: var(--accent); outline: none; }
+    .p-opt:active { transform: scale(.98); }
+    .p-opt .e { font-size: 22px; width: 28px; text-align: center; flex: none; }
+    .p-opt small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; margin-top: 2px; }
+    .p-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .p-chip {
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background: var(--card); color: var(--ink);
+      border: 1px solid var(--line); border-radius: 999px; padding: 9px 13px; font: 600 14px Inter, sans-serif;
+    }
+    .p-chip .v { font-size: 13px; width: 0; overflow: hidden; transition: width .15s; }
+    .p-chip[data-v="yes"] { border-color: #4ade80; background: rgba(74,222,128,.12); }
+    .p-chip[data-v="no"] { border-color: rgba(255,255,255,.15); color: var(--muted); text-decoration: line-through; opacity: .75; }
+    .p-chip[data-v="yes"] .v, .p-chip[data-v="no"] .v { width: 18px; }
+    .p-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
+    .p-nav .done-btn { margin-left: auto; }
+    .p-result { text-align: center; }
+    .p-result .p-poster { width: 150px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 12px; display: block; margin: 6px auto 14px; background: var(--card); box-shadow: 0 14px 40px rgba(0,0,0,.5); }
+    .p-result .p-poster.none { display: flex; align-items: center; justify-content: center; font-size: 54px; }
+    .p-result h3 { margin: 0 0 4px; }
+    .p-result .p-year { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+    .p-why { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 18px; }
+    .p-why span { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: 13px; }
+    .p-note { color: var(--muted); font-size: 13px; margin: -8px 0 14px; }
+    .p-actions { display: flex; flex-direction: column; gap: 8px; }
+    .p-actions .done-btn { padding: 12px; font-size: 15px; }
+    .p-actions .p-row { display: flex; gap: 8px; }
+    .p-actions .p-row button { flex: 1; }
+    .ghost-btn { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 11px; font: 600 14px Inter, sans-serif; cursor: pointer; }
+    .ghost-btn:hover { border-color: var(--accent); }
+    .p-result.spinning h3, .p-result.spinning .p-poster { filter: blur(1px); }
+    .p-result.landed .p-poster { animation: land .45s cubic-bezier(.2,1.6,.4,1); }
+    @keyframes land { from { transform: scale(.85) rotate(-4deg); } to { transform: none; } }
+    @media (max-width: 420px) { .pick-btn .long { display: none; } }
+    @media (prefers-reduced-motion: reduce) { .p-result.landed .p-poster { animation: none; } }
+
     /* View switch (inside Filters) */
     .viewseg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
     .viewseg button { border: 0; background: transparent; color: var(--muted); font: 600 13px Inter, sans-serif; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
@@ -328,7 +384,8 @@
 
     <div class="controls" id="controls" hidden>
       <div class="searchrow">
-        <input id="search" type="search" placeholder="Search movies or actors…" aria-label="Search">
+        <input id="search" type="search" placeholder="Search…" aria-label="Search">
+        <button class="pick-btn" id="pick-open" type="button"><span aria-hidden="true">🎲</span> Pick<span class="long">&nbsp;for me</span></button>
         <button class="filter-btn" id="filter-btn" type="button" aria-expanded="false" aria-controls="filters">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M4.5 8h7M7 12h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           Filters<span class="fcount" id="fcount" hidden></span>
@@ -369,6 +426,13 @@
         <div class="d-sub" id="d-sub"></div>
         <div id="d-body"></div>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="picker" aria-labelledby="p-title">
+    <div class="p-wrap">
+      <button class="close" type="button" id="picker-close" aria-label="Close">×</button>
+      <div id="p-content"></div>
     </div>
   </dialog>
 
@@ -676,6 +740,201 @@
       $('details').showModal();
       $('details').scrollTop = 0;
     }
+
+    // ----- Pick for me: a few questions, then a weighted random pick -----
+    const GENRE_EMOJI = [[/ghost|haunt|supernatural|demon|possess|paranormal|spirit/i, '👻'], [/horror|slash|scream|monster|creature|zombie|vampire|gore/i, '🔪'], [/comed|funny|parod|spoof/i, '😂'],
+      [/rom|love/i, '💕'], [/anim|cartoon|stop.?motion/i, '🖍️'], [/famil|kid/i, '👨‍👩‍👧'], [/classic/i, '📼'],
+      [/action|adventure/i, '💥'], [/music/i, '🎶'], [/thrill|suspense|myster|crime/i, '🕵️'], [/fantas|magic|witch/i, '✨'],
+      [/drama/i, '🎭'], [/sci|space|alien/i, '👽'], [/cozy|feel.?good|heart/i, '☕']];
+    const genreEmoji = (g) => (GENRE_EMOJI.find(([re]) => re.test(g)) || [0, '🎬'])[1];
+    // Moods nudge the pick toward genres whose names fit; only moods that match something are offered.
+    const MOODS = [
+      { value: 'cozy', emoji: '☕', label: 'Cozy and comfy', re: /famil|anim|classic|cozy|heart|feel|rom|music|christmas/i },
+      { value: 'laugh', emoji: '😂', label: 'I need a laugh', re: /comed|funny|parod|spoof/i },
+      { value: 'romantic', emoji: '💕', label: 'Feeling romantic', re: /rom|love/i },
+      { value: 'thrill', emoji: '⚡', label: 'Wired, want a thrill', re: /horror|thrill|action|slash|suspense|creature|monster|adventure|crime/i },
+      { value: 'feels', emoji: '🥲', label: 'Ready for the feels', re: /drama|heart|tear/i },
+      { value: 'nostalgic', emoji: '📼', label: 'Nostalgic', re: /classic|retro|vintage/i, old: true },
+    ];
+    const yearOf = (e) => parseInt(e.year, 10) || null;
+    const levelOf = (v) => LEVELS[String(v || '').toLowerCase().replace(/[^a-z]/g, '')] || 0;
+    const scaleLabel = (h, re) => h.extraLabels.find((l) => re.test(l) && h.entries.some((e) => e.extra && levelOf(e.extra[l])));
+    const moodFits = (m, e) => m.re.test(e.genre || '') || (m.old && yearOf(e) && yearOf(e) < 1990);
+    const pick = { qs: [], step: 0, answers: {}, seen: new Set(), timer: null };
+
+    function pickerQuestions(h) {
+      const qs = [];
+      const moods = MOODS.filter((m) => h.entries.some((e) => moodFits(m, e)));
+      if (moods.length) qs.push({ id: 'mood', type: 'one', title: 'How are you feeling?',
+        options: moods.concat([{ value: 'any', emoji: '🎲', label: 'Up for anything' }]) });
+      const genres = [...new Set(h.entries.map((e) => e.genre).filter(Boolean))];
+      if (genres.length > 1) qs.push({ id: 'genres', type: 'tri', title: 'What are you into tonight?',
+        hint: 'Tap once for 👍, twice for 👎 “not tonight.” Leave the rest.', options: genres });
+      const scary = scaleLabel(h, /scary/i);
+      if (scary) qs.push({ id: 'scary', label: scary, type: 'one', title: 'How brave are you feeling?', options: [
+        { value: 1, emoji: '🕯️', label: 'Lights on, please' }, { value: 2, emoji: '😬', label: 'A few jumps are fine' },
+        { value: 3, emoji: '😱', label: 'Scare me' }, { value: 4, emoji: '💀', label: 'Bring the nightmares' }] });
+      const gross = scaleLabel(h, /off-?putting|gross|gore/i);
+      if (gross) qs.push({ id: 'gross', label: gross, type: 'one', title: 'How strong is your stomach?', options: [
+        { value: 1, emoji: '🍿', label: 'Keep it snack-safe' }, { value: 2, emoji: '😖', label: 'A little squirmy is OK' },
+        { value: 3, emoji: '🤢', label: 'I can take a lot' }, { value: 4, emoji: '🩸', label: 'Nothing bothers me' }] });
+      const years = h.entries.map(yearOf).filter(Boolean);
+      if (years.length && Math.max(...years) - Math.min(...years) >= 20) qs.push({ id: 'era', type: 'one', title: 'Old favorite or something newer?', options: [
+        { value: 'old', emoji: '📼', label: 'An old-school classic', sub: 'Before 1990' }, { value: 'mid', emoji: '📀', label: '’90s and 2000s' },
+        { value: 'new', emoji: '✨', label: 'Something newer', sub: '2010 and up' }, { value: 'any', emoji: '🤷', label: 'Don’t care' }] });
+      const people = h.tags.filter((t) => /^(vegas|rachel)$/i.test(t));
+      if (people.length) qs.push({ id: 'tag', type: 'one', title: 'Whose taste are you trusting?',
+        options: people.map((t) => ({ value: t, emoji: /rachel/i.test(t) ? '💜' : '🧡', label: t + '’s pick' }))
+          .concat([{ value: 'any', emoji: '🤝', label: 'Either one' }]) });
+      if (h.entries.some((e) => e.films.length > 1) && h.entries.some((e) => e.films.length === 1)) qs.push({ id: 'marathon', type: 'one', title: 'Up for a marathon?', options: [
+        { value: 'yes', emoji: '🛋️', label: 'Yes, give me a series' }, { value: 'no', emoji: '🎬', label: 'Just one movie' },
+        { value: 'any', emoji: '🤷', label: 'Either' }] });
+      return qs;
+    }
+
+    function openPicker() {
+      const h = state.data && current();
+      if (!h) return;
+      pick.qs = pickerQuestions(h); pick.step = 0; pick.answers = { genres: {} }; pick.seen.clear();
+      renderPickerStep();
+      $('picker').showModal();
+    }
+
+    function renderPickerStep() {
+      clearTimeout(pick.timer);
+      if (pick.step >= pick.qs.length) return showPick();
+      const q = pick.qs[pick.step], h = current();
+      const dots = '<div class="p-dots" aria-hidden="true">' + pick.qs.map((_, i) => '<span' + (i <= pick.step ? ' class="on"' : '') + '></span>').join('') + '</div>';
+      let body = '';
+      if (q.type === 'one') {
+        body = '<div class="p-opts">' + q.options.map((o) =>
+          '<button type="button" class="p-opt" data-v="' + esc(o.value) + '"><span class="e">' + o.emoji + '</span><span>' + esc(o.label) +
+          (o.sub ? '<small>' + esc(o.sub) + '</small>' : '') + '</span></button>').join('') + '</div>';
+      } else {
+        const g = pick.answers.genres;
+        body = '<p class="p-hint">' + esc(q.hint) + '</p><div class="p-chips">' + q.options.map((o) =>
+          '<button type="button" class="p-chip" data-g="' + esc(o) + '" data-v="' + (g[o] || '') + '" aria-label="' + esc(o) + '">' +
+          '<span aria-hidden="true">' + genreEmoji(o) + '</span>' + esc(o) + '<span class="v" aria-hidden="true">' + (g[o] === 'yes' ? '👍' : g[o] === 'no' ? '👎' : '') + '</span></button>').join('') + '</div>';
+      }
+      $('p-content').innerHTML = '<p class="p-kicker">' + esc(h.emoji) + ' Pick for me · ' + (pick.step + 1) + ' of ' + pick.qs.length + '</p>' + dots +
+        '<h3 id="p-title">' + esc(q.title) + '</h3>' + body +
+        '<div class="p-nav">' + (pick.step ? '<button type="button" class="linkbtn" data-nav="back">← Back</button>' : '') +
+        (q.type === 'one' ? '<button type="button" class="linkbtn" data-nav="skip" style="margin-left:auto">Skip</button>'
+          : '<button type="button" class="done-btn" data-nav="next">Next</button>') + '</div>';
+
+      $('p-content').querySelectorAll('.p-opt').forEach((b) => b.addEventListener('click', () => {
+        pick.answers[q.id] = b.dataset.v; pick.step++; renderPickerStep();
+      }));
+      $('p-content').querySelectorAll('.p-chip').forEach((b) => b.addEventListener('click', () => {
+        const g = b.dataset.g, cur = pick.answers.genres[g];
+        const next = !cur ? 'yes' : cur === 'yes' ? 'no' : '';
+        if (next) pick.answers.genres[g] = next; else delete pick.answers.genres[g];
+        b.dataset.v = next;
+        b.querySelector('.v').textContent = next === 'yes' ? '👍' : next === 'no' ? '👎' : '';
+        b.setAttribute('aria-label', g + (next === 'yes' ? ', yes' : next === 'no' ? ', not tonight' : ''));
+      }));
+      $('p-content').querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => {
+        if (b.dataset.nav === 'back') pick.step--;
+        else { if (b.dataset.nav === 'skip') delete pick.answers[q.id]; pick.step++; }
+        renderPickerStep();
+      }));
+      const first = $('p-content').querySelector('.p-opt, .p-chip');
+      if (first) first.focus();
+    }
+
+    // Hard limits (👎 genres, scare/gross ceilings, "just one movie") rule movies out;
+    // everything else adds points, and higher scores are much likelier to be drawn.
+    function scorePicks(h, strict) {
+      const a = pick.answers, qs = pick.qs;
+      const label = (id) => (qs.find((q) => q.id === id) || {}).label;
+      const mood = MOODS.find((m) => m.value === a.mood);
+      return h.entries.map((e) => {
+        let score = 0;
+        const g = a.genres[e.genre];
+        if (strict) {
+          if (g === 'no') return null;
+          for (const id of ['scary', 'gross']) {
+            if (!a[id]) continue;
+            const lvl = levelOf(e.extra && e.extra[label(id)]);
+            if (lvl > +a[id]) return null;
+          }
+          if (a.marathon === 'no' && e.films.length > 1) return null;
+        }
+        if (g === 'yes') score += 3;
+        if (mood && moodFits(mood, e)) score += 2;
+        const y = yearOf(e);
+        if (y && a.era && a.era !== 'any') score += (a.era === 'old' ? y < 1990 : a.era === 'mid' ? y >= 1990 && y < 2010 : y >= 2010) ? 2 : -1;
+        if (a.tag && a.tag !== 'any') score += e.tag === a.tag ? 2 : 0;
+        if (a.marathon === 'yes') score += e.films.length > 1 ? 3 : 0;
+        return { e, score };
+      }).filter(Boolean);
+    }
+
+    function drawPick() {
+      const h = current();
+      let pool = scorePicks(h, true), relaxed = false;
+      let fresh = pool.filter((p) => !pick.seen.has(p.e.id));
+      if (!fresh.length && pool.length) { pick.seen.clear(); fresh = pool; }
+      if (!fresh.length) { relaxed = true; fresh = scorePicks(h, false).filter((p) => !pick.seen.has(p.e.id)); }
+      if (!fresh.length) { pick.seen.clear(); fresh = scorePicks(h, false); }
+      const top = Math.max(...fresh.map((p) => p.score));
+      const weighted = fresh.map((p) => ({ e: p.e, w: Math.pow(3, p.score - top) }));
+      let r = Math.random() * weighted.reduce((n, p) => n + p.w, 0);
+      const chosen = weighted.find((p) => (r -= p.w) <= 0) || weighted[weighted.length - 1];
+      pick.seen.add(chosen.e.id);
+      return { e: chosen.e, relaxed, pool: fresh.map((p) => p.e) };
+    }
+
+    function whyChips(h, e) {
+      const a = pick.answers, out = [];
+      if (e.genre) out.push(genreEmoji(e.genre) + ' ' + e.genre);
+      if (e.tag) out.push((/rachel/i.test(e.tag) ? '💜 ' : /vegas/i.test(e.tag) ? '🧡 ' : '') + tagLabel(e.tag));
+      [['scary', /scary/i], ['gross', /off-?putting|gross|gore/i]].forEach(([id, re]) => {
+        const l = scaleLabel(h, re), lvl = l && levelOf(e.extra && e.extra[l]);
+        const sc = SCALES.find((s) => s.test.test(l || ''));
+        if (lvl && sc) out.push(sc.steps[lvl - 1].join(' '));
+      });
+      if (e.films.length > 1) out.push('🍿 ' + e.films.length + '-film marathon');
+      return out;
+    }
+
+    function showPick() {
+      const h = current(), res = drawPick(), e = res.e;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      $('p-content').innerHTML = '<div class="p-result spinning"><p class="p-kicker">' + esc(h.emoji) + ' Tonight you’re watching…</p>' +
+        '<div id="p-reel"></div><h3 id="p-title"></h3><div class="p-year" id="p-year">&nbsp;</div><div id="p-rest"></div></div>';
+      const reel = (m) => { $('p-reel').innerHTML = posterHtml(m, 'p-poster', h.emoji); $('p-title').textContent = m.title; };
+      const land = () => {
+        const box = $('p-content').querySelector('.p-result');
+        box.classList.remove('spinning'); box.classList.add('landed');
+        reel(e);
+        $('p-year').textContent = [e.year, e.films.length > 1 ? e.films.length + ' films' : ''].filter(Boolean).join(' · ');
+        $('p-rest').innerHTML = (res.relaxed ? '<p class="p-note">Nothing matched every answer, so this is the closest fit.</p>' : '') +
+          '<div class="p-why">' + whyChips(h, e).map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>' +
+          '<div class="p-actions"><button type="button" class="done-btn" id="p-details">Tell me more</button>' +
+          '<div class="p-row"><button type="button" class="ghost-btn" id="p-again">🎲 Pick another</button>' +
+          '<button type="button" class="ghost-btn" id="p-restart">Start over</button></div></div>';
+        $('p-details').addEventListener('click', () => { $('picker').close(); openDetails(e.id); });
+        $('p-again').addEventListener('click', showPick);
+        $('p-restart').addEventListener('click', () => { pick.step = 0; pick.answers = { genres: {} }; pick.seen.clear(); renderPickerStep(); });
+        $('p-details').focus();
+      };
+      const others = res.pool.filter((m) => m.id !== e.id);
+      if (reduce || !others.length) return land();
+      // Slot-machine shuffle that slows down before landing.
+      let i = 0, delay = 60;
+      const tick = () => {
+        reel(others[Math.floor(Math.random() * others.length)]);
+        if (++i > 12) return land();
+        delay *= 1.18; pick.timer = setTimeout(tick, delay);
+      };
+      tick();
+    }
+
+    $('pick-open').addEventListener('click', openPicker);
+    $('picker-close').addEventListener('click', () => $('picker').close());
+    $('picker').addEventListener('click', (ev) => { if (ev.target === $('picker')) $('picker').close(); });
+    $('picker').addEventListener('close', () => clearTimeout(pick.timer));
 
     // ----- About -----
     function openAbout() {
