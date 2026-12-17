@@ -43,6 +43,7 @@
       transition: background .35s ease; min-height: 100vh;
     }
     .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+    .m-br { display: none; }
     header h1 {
       font-family: Fraunces, Georgia, serif; font-weight: 800; font-size: clamp(28px, 4.5vw, 46px);
       margin: 0 0 6px; letter-spacing: -.01em;
@@ -355,7 +356,10 @@
       .genre h2 { margin: 22px 0 4px; font-size: 18px; justify-content: space-between; }
       .genre h2 small { white-space: nowrap; flex: none; }
       .wrap { padding-top: 20px; }
+      header { text-align: center; }
       header h1 { font-size: 24px; line-height: 1.15; }
+      .m-br { display: inline; }
+      .hlinks { justify-content: center; }
       .hlinks, .linkbtn { font-size: 13px; }
       .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 5px; margin: 16px -16px 12px; padding: 0 16px; scrollbar-width: none; }
       .tabs::-webkit-scrollbar { display: none; }
@@ -373,7 +377,7 @@
 <body data-theme="halloween">
   <div class="wrap">
     <header>
-      <h1 id="title">The Rachel &amp; Vegas Holiday Movie List</h1>
+      <h1 id="title">The Rachel &amp; Vegas<br class="m-br"> Holiday Movie List</h1>
       <p class="hlinks">
         <button class="linkbtn" id="about-open" type="button">About this list</button>
         <span aria-hidden="true">·</span>
