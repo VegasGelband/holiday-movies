@@ -378,6 +378,7 @@ function applyReview_(p, f) {
     let statusCol = f.col(STATUS_HEADER);
     if (statusCol < 0) { // add the Status column after the last header
       statusCol = f.header.length;
+      ensureColumns_(SUGGESTIONS_TAB, statusCol + 1);
       data.push({ range: tab + '!' + colLetter_(statusCol) + '1', values: [[STATUS_HEADER]] });
     }
     const setCell = (c, v) => data.push({ range: tab + '!' + colLetter_(c) + f.row, values: [[v]] });
@@ -406,6 +407,17 @@ function applyReview_(p, f) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Adds columns to a tab if it has fewer than `count`, so writing past its edge doesn't fail. */
+function ensureColumns_(tabName, count) {
+  const meta = Sheets.Spreadsheets.get(SPREADSHEET_ID, { fields: 'sheets.properties(sheetId,title,gridProperties.columnCount)' });
+  const sheet = meta.sheets.find((x) => x.properties.title === tabName);
+  if (!sheet) throw new Error('No tab named ' + tabName + '.');
+  const have = sheet.properties.gridProperties.columnCount;
+  if (have >= count) return;
+  Sheets.Spreadsheets.batchUpdate({ requests: [{ appendDimension: {
+    sheetId: sheet.properties.sheetId, dimension: 'COLUMNS', length: count - have } }] }, SPREADSHEET_ID);
 }
 
 /** Writes the movie into the first empty row of the holiday's "(site)" tab, touching only the cells it fills. */
