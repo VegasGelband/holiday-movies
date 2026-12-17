@@ -44,6 +44,7 @@ function doPost(e) {
 }
 
 function doGet(e) {
+  if (e && e.parameter && e.parameter.review) return reviewPage_(e.parameter);
   if (e && e.parameter && e.parameter.api === 'data') {
     try { return json_({ ok: true, data: getMovieData() }); }
     catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
@@ -156,8 +157,8 @@ function groupFranchises_(key, movies) {
 
 // ---------------------------------------------------------------------------
 // Movie suggestions from the "Suggest a movie" form.
-// Saved as plain text (RAW) to the "📬 Suggestions" tab; nothing shows on the
-// site until you add the movie to a "(site)" tab yourself.
+// Saved as plain text (RAW) to the "📬 Suggestions" tab, then emailed to you
+// with Approve / Decline links (see "Reviewing suggestions" below).
 
 const SUGGESTIONS_TAB = '📬 Suggestions';
 
@@ -188,14 +189,15 @@ function submitSuggestion(form) {
   cache.put('suggestCount', String(count + 1), 600);
 
   const lock = LockService.getScriptLock();
+  let stamp, row;
   lock.waitLock(10000);
   try {
-    const stamp = Utilities.formatDate(new Date(), 'America/New_York', 'yyyy-MM-dd HH:mm');
+    stamp = Utilities.formatDate(new Date(), 'America/New_York', 'yyyy-MM-dd HH:mm');
     // Next free row = first row with an empty "Submitted" cell (the Added? checkboxes
     // pre-fill column G, so a plain append would land below all of them).
     const tab = "'" + SUGGESTIONS_TAB + "'";
     const colA = Sheets.Spreadsheets.Values.get(SPREADSHEET_ID, tab + '!A:A').values || [];
-    let row = colA.findIndex((r, i) => i > 0 && !String((r && r[0]) || '').trim()) + 1;
+    row = colA.findIndex((r, i) => i > 0 && !String((r && r[0]) || '').trim()) + 1;
     if (row <= 1) row = colA.length + 1;
     Sheets.Spreadsheets.Values.update(
       { values: [[stamp, name, title, year, holidayOut, note, false]] },
@@ -206,6 +208,9 @@ function submitSuggestion(form) {
   } finally {
     lock.releaseLock();
   }
+  // The suggestion is saved; a failed email must not show the visitor an error.
+  try { notifySuggestion_(row, { stamp, name, title, year, holiday: holidayOut, note }); }
+  catch (err) { console.error('Suggestion email failed: ' + (err && err.message || err)); }
   return { ok: true };
 }
 
@@ -216,5 +221,210 @@ function submitSuggestion(form) {
 function authorize() {
   const res = Sheets.Spreadsheets.get(SPREADSHEET_ID, { fields: 'properties.title' });
   SpreadsheetApp.openById(SPREADSHEET_ID); // touches the full spreadsheets scope so Google asks for it
+  MailApp.getRemainingDailyQuota(); // and the send-email scope, for suggestion alerts
+  Logger.log('Suggestion emails go to: ' + notifyTo_());
   Logger.log('Authorized for: ' + res.properties.title);
+}
+
+// ---------------------------------------------------------------------------
+// Reviewing suggestions.
+// Each new suggestion is emailed with Approve / Decline buttons. They open a
+// confirm page here (so an email link scanner can't approve anything), and the
+// tap on that page does the work:
+//   Approve → adds the movie to that holiday's "(site)" tab with "Hide on Site"
+//             ticked (fill in genre, poster, etc. and untick it to publish),
+//             ticks "Added?" and sets Status to "Approved".
+//   Decline → sets Status to "Declined".
+// Links are signed with a secret kept in Script Properties, so nobody else can
+// make one. Emails go to the script owner; set a NOTIFY_EMAIL script property
+// (comma-separated addresses) to send them elsewhere or to more people.
+
+const STATUS_HEADER = 'Status';
+
+function notifyTo_() {
+  const custom = PropertiesService.getScriptProperties().getProperty('NOTIFY_EMAIL');
+  return (custom || Session.getEffectiveUser().getEmail() || '').trim();
+}
+
+function reviewSecret_() {
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty('REVIEW_SECRET');
+  if (!secret) {
+    secret = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('REVIEW_SECRET', secret);
+  }
+  return secret;
+}
+
+/** Signature over the suggestion's stamp + title, so a link only fits that one suggestion. */
+function reviewSig_(stamp, title) {
+  const bytes = Utilities.computeHmacSha256Signature(String(stamp) + '\n' + String(title), reviewSecret_());
+  return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, '');
+}
+
+function reviewUrl_(row, stamp, title, extra) {
+  let url = ScriptApp.getService().getUrl() + '?review=1&row=' + row + '&sig=' + reviewSig_(stamp, title);
+  Object.keys(extra || {}).forEach((k) => (url += '&' + k + '=' + encodeURIComponent(extra[k])));
+  return url;
+}
+
+function escHtml_(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+function notifySuggestion_(row, s) {
+  const to = notifyTo_();
+  if (!to) return;
+  const holiday = HOLIDAYS.find((h) => h.name === s.holiday);
+  const btn = (label, url, bg) =>
+    '<a href="' + escHtml_(url) + '" style="display:inline-block;padding:14px 26px;margin:0 8px 8px 0;border-radius:10px;' +
+    'background:' + bg + ';color:#fff;font:700 17px -apple-system,Helvetica,Arial,sans-serif;text-decoration:none">' + label + '</a>';
+  const html =
+    '<div style="font:16px/1.5 -apple-system,Helvetica,Arial,sans-serif;color:#1c2b24;max-width:520px">' +
+    '<p style="margin:0 0 4px;color:#6b7c73">New movie suggestion from <b>' + escHtml_(s.name) + '</b></p>' +
+    '<h2 style="margin:0 0 6px;font-size:24px">' + escHtml_(s.title) + ' (' + escHtml_(s.year) + ')</h2>' +
+    '<p style="margin:0 0 14px">' + (holiday ? holiday.emoji + ' ' + holiday.name : 'No holiday picked') + '</p>' +
+    (s.note ? '<blockquote style="margin:0 0 18px;padding:8px 14px;border-left:3px solid #c9a227;background:#f6f3ea">' + escHtml_(s.note) + '</blockquote>' : '') +
+    '<p style="margin:0 0 10px">' + btn('✅ Approve', reviewUrl_(row, s.stamp, s.title, { act: 'approve' }), '#1f7a4d') +
+    btn('✖️ Decline', reviewUrl_(row, s.stamp, s.title, { act: 'decline' }), '#9b2c2c') + '</p>' +
+    '<p style="margin:0;color:#6b7c73;font-size:13px">Each button opens a page where you confirm with one more tap. ' +
+    'Approved movies are added hidden; fill in their details in the sheet and untick "Hide on Site" to show them.</p></div>';
+  MailApp.sendEmail({
+    to: to,
+    subject: '🎬 Movie suggestion: ' + s.title + ' (' + s.year + ') from ' + s.name,
+    body: 'New suggestion from ' + s.name + ': ' + s.title + ' (' + s.year + '), ' + (s.holiday || 'no holiday') +
+      (s.note ? '\nNote: ' + s.note : '') + '\n\nApprove: ' + reviewUrl_(row, s.stamp, s.title, { act: 'approve' }) +
+      '\nDecline: ' + reviewUrl_(row, s.stamp, s.title, { act: 'decline' }),
+    htmlBody: html,
+    name: 'Holiday Movie List',
+  });
+}
+
+function colLetter_(i) {
+  let s = '';
+  for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s;
+  return s;
+}
+
+/** Reads the Suggestions tab and finds the signed row (it may have moved if the sheet was sorted). */
+function findSuggestion_(rowParam, sig) {
+  const tab = "'" + SUGGESTIONS_TAB + "'";
+  const rows = Sheets.Spreadsheets.Values.get(SPREADSHEET_ID, tab + '!A1:Z').values || [];
+  const header = (rows[0] || []).map((x) => String(x).trim().toLowerCase());
+  const col = (name) => header.indexOf(name.toLowerCase());
+  const cell = (r, name) => (col(name) < 0 ? '' : String((rows[r] || [])[col(name)] == null ? '' : rows[r][col(name)]).trim());
+  const matches = (r) => r > 0 && r < rows.length && cell(r, 'Title') && reviewSig_(cell(r, 'Submitted'), cell(r, 'Title')) === sig;
+  let r = parseInt(rowParam, 10) - 1;
+  if (!matches(r)) r = rows.findIndex((_, i) => matches(i));
+  if (r < 1) return null;
+  return {
+    row: r + 1, header, rows, col,
+    s: { stamp: cell(r, 'Submitted'), name: cell(r, 'Name'), title: cell(r, 'Title'), year: cell(r, 'Year'),
+         holiday: cell(r, 'Holiday'), note: cell(r, 'Note'), status: cell(r, STATUS_HEADER) },
+  };
+}
+
+function reviewPage_(p) {
+  let body;
+  try {
+    const found = findSuggestion_(p.row, String(p.sig || ''));
+    if (!found) {
+      body = '<h1>Link not found</h1><p>This suggestion may have been deleted from the sheet, or the link is incomplete.</p>';
+    } else if (p.confirm === '1') {
+      body = applyReview_(p, found);
+    } else {
+      body = confirmHtml_(p, found);
+    }
+  } catch (err) {
+    body = '<h1>Something went wrong</h1><p>' + escHtml_(err && err.message || err) + '</p>';
+  }
+  return HtmlService.createHtmlOutput(
+    '<!doctype html><html><head><base target="_top"><style>' +
+    'body{margin:0;padding:28px 20px;background:#0c1712;color:#f1ede2;font:17px/1.5 -apple-system,Helvetica,Arial,sans-serif}' +
+    'main{max-width:480px;margin:0 auto}h1{font-size:26px;margin:0 0 6px}p{margin:0 0 14px}.muted{color:#9fb1a6}' +
+    'blockquote{margin:0 0 18px;padding:8px 14px;border-left:3px solid #c9a227;background:#16251d}' +
+    'a.b{display:block;text-align:center;padding:15px;margin:0 0 10px;border-radius:12px;color:#fff;font-weight:700;text-decoration:none;background:#1f7a4d}' +
+    'a.b.no{background:#9b2c2c}a.b.alt{background:transparent;border:1px solid #3a4d42}' +
+    '</style></head><body><main>' + body + '</main></body></html>')
+    .setTitle('Review suggestion')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function confirmHtml_(p, f) {
+  const s = f.s;
+  const h = HOLIDAYS.find((x) => x.name === s.holiday);
+  let out = '<p class="muted">Suggested by ' + escHtml_(s.name) + (s.stamp ? ' · ' + escHtml_(s.stamp) : '') + '</p>' +
+    '<h1>' + escHtml_(s.title) + ' (' + escHtml_(s.year) + ')</h1>' +
+    '<p>' + (h ? h.emoji + ' ' + h.name : 'No holiday picked') + '</p>' +
+    (s.note ? '<blockquote>' + escHtml_(s.note) + '</blockquote>' : '');
+  if (s.status) out += '<p><b>Already ' + escHtml_(s.status.toLowerCase()) + '.</b> You can change it below.</p>';
+  const link = (act, extra) => escHtml_(reviewUrl_(f.row, s.stamp, s.title, Object.assign({ act, confirm: '1' }, extra || {})));
+  // Approve buttons: the suggested holiday first, then the others.
+  const order = h ? [h].concat(HOLIDAYS.filter((x) => x !== h)) : HOLIDAYS;
+  order.forEach((x, i) => {
+    out += '<a class="b' + (h && i > 0 ? ' alt' : '') + '" href="' + link('approve', { holiday: x.name }) + '">✅ Approve for ' + x.emoji + ' ' + x.name + '</a>';
+  });
+  const decline = '<a class="b no" href="' + link('decline') + '">✖️ Decline</a>';
+  return p.act === 'decline' ? out.replace(/(<a class="b)/, decline + '$1') : out + decline;
+}
+
+function applyReview_(p, f) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    f = findSuggestion_(f.row, String(p.sig || '')) || f; // re-read under the lock
+    const tab = "'" + SUGGESTIONS_TAB + "'";
+    const data = [];
+    let statusCol = f.col(STATUS_HEADER);
+    if (statusCol < 0) { // add the Status column after the last header
+      statusCol = f.header.length;
+      data.push({ range: tab + '!' + colLetter_(statusCol) + '1', values: [[STATUS_HEADER]] });
+    }
+    const setCell = (c, v) => data.push({ range: tab + '!' + colLetter_(c) + f.row, values: [[v]] });
+
+    if (p.act === 'decline') {
+      setCell(statusCol, 'Declined');
+      Sheets.Spreadsheets.Values.batchUpdate({ valueInputOption: 'RAW', data }, SPREADSHEET_ID);
+      return '<h1>✖️ Declined</h1><p>' + escHtml_(f.s.title) + ' is marked Declined in the Suggestions tab.</p>';
+    }
+    if (p.act !== 'approve') throw new Error('Unknown action.');
+    const h = HOLIDAYS.find((x) => x.name === p.holiday);
+    if (!h) throw new Error('Pick a holiday.');
+    if (f.s.status === 'Approved') {
+      return '<h1>Already approved</h1><p>' + escHtml_(f.s.title) + ' was approved earlier, so nothing was added again.</p>';
+    }
+
+    addToSiteTab_(h, f.s);
+    setCell(statusCol, 'Approved');
+    if (f.col('Added?') >= 0) setCell(f.col('Added?'), true);
+    if (f.col('Holiday') >= 0 && f.s.holiday !== h.name) setCell(f.col('Holiday'), h.name);
+    Sheets.Spreadsheets.Values.batchUpdate({ valueInputOption: 'RAW', data }, SPREADSHEET_ID);
+    clearCache();
+    return '<h1>✅ Approved</h1><p>' + escHtml_(f.s.title) + ' (' + escHtml_(f.s.year) + ') was added to the <b>' +
+      escHtml_(h.dataTab) + '</b> tab, hidden for now.</p>' +
+      '<p class="muted">Fill in its genre, poster and other details in the sheet, then untick "Hide on Site" to show it.</p>';
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Writes the movie into the first empty row of the holiday's "(site)" tab, touching only the cells it fills. */
+function addToSiteTab_(h, s) {
+  const tab = "'" + h.dataTab.replace(/'/g, "''") + "'";
+  const rows = Sheets.Spreadsheets.Values.get(SPREADSHEET_ID, tab + '!A1:Z').values || [];
+  const header = (rows[0] || []).map((x) => KNOWN[String(x).trim().toLowerCase()] || null);
+  const col = (key) => header.indexOf(key);
+  if (col('title') < 0) throw new Error('No "Title" column in ' + h.dataTab + '.');
+  let r = rows.findIndex((row, i) => i > 0 && !String((row && row[col('title')]) || '').trim());
+  if (r < 0) r = Math.max(rows.length, 1);
+  const row = r + 1;
+  const note = 'Suggested by ' + s.name + (s.note ? ': ' + s.note : '');
+  const data = [];
+  const put = (key, v) => { if (col(key) >= 0) data.push({ range: tab + '!' + colLetter_(col(key)) + row, values: [[v]] }); };
+  put('title', s.title);
+  put('year', s.year);
+  put('notes', note);
+  put('hidden', true);
+  if (col('hidden') < 0) throw new Error('No "Hide on Site" column in ' + h.dataTab + ', so the movie was not added.');
+  Sheets.Spreadsheets.Values.batchUpdate({ valueInputOption: 'RAW', data }, SPREADSHEET_ID);
 }
