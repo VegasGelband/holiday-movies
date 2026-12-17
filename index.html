@@ -67,13 +67,50 @@
     .notes p { margin: 0 0 10px; white-space: pre-line; }
     .notes p:last-child { margin-bottom: 0; }
 
-    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 22px; }
-    .controls input, .controls select {
-      background-color: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px;
-      padding: 10px 12px; font: 14px Inter, sans-serif;
+    /* Header links (About / Suggest) */
+    .hlinks { margin: 4px 0 0; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+    .linkbtn {
+      background: none; border: 0; padding: 2px 0; color: var(--muted); font: 500 14px Inter, sans-serif;
+      cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
     }
-    .controls input { flex: 1 1 260px; }
-    .controls select, #suggest select {
+    .linkbtn:hover, .linkbtn:focus-visible { color: var(--ink); text-decoration-color: var(--accent); }
+
+    /* Search + Filters */
+    .controls { margin-bottom: 18px; }
+    .searchrow { display: flex; gap: 8px; }
+    .controls input {
+      flex: 1; min-width: 0; background-color: var(--panel); color: var(--ink); border: 1px solid var(--line);
+      border-radius: 10px; padding: 11px 13px; font: 15px Inter, sans-serif;
+    }
+    .controls input:focus { outline: none; border-color: var(--accent); }
+    .filter-btn {
+      flex: none; display: inline-flex; align-items: center; gap: 7px; background: var(--panel); color: var(--ink);
+      border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; font: 600 14px Inter, sans-serif; cursor: pointer;
+    }
+    .filter-btn[aria-expanded="true"], .filter-btn.active { border-color: var(--accent); }
+    .fcount {
+      background: var(--accent); color: var(--accent-ink); border-radius: 999px; min-width: 20px; height: 20px;
+      padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+    }
+    .filters {
+      margin-top: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 14px 16px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .flabel { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .factions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .factions .done-btn { margin-left: auto; }
+    .done-btn {
+      background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 9px 18px;
+      font: 700 14px Inter, sans-serif; cursor: pointer;
+    }
+    .empty .linkbtn { color: var(--accent); margin-top: 8px; }
+    .suggest-cta {
+      margin-top: 34px; padding: 18px; text-align: center; color: var(--muted); font-size: 14px;
+      border: 1px dashed var(--line); border-radius: var(--radius);
+    }
+    .suggest-cta .linkbtn { color: var(--accent); font-weight: 600; }
+    #suggest select {
       -webkit-appearance: none; appearance: none; max-width: 100%;
       padding-right: 38px !important; cursor: pointer;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b3a8c6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -166,9 +203,7 @@
     dialog.group { width: min(820px, calc(100vw - 32px)); }
     dialog.group .d-wrap { grid-template-columns: 1fr; }
     dialog.group #d-poster { display: none; }
-    /* Header buttons + About pop-up */
-    .hbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-    .hbtns .suggest-btn { margin-top: 0; }
+    /* About pop-up */
     #about { width: min(560px, calc(100vw - 32px)); }
     #about .about-body { padding: 22px 24px 24px; position: relative; }
     #about h3 { font-family: Fraunces, Georgia, serif; font-size: 24px; margin: 0 40px 4px 0; }
@@ -178,9 +213,7 @@
     #about .legend-row { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; }
     #about .legend-row span { display: inline-flex; align-items: center; gap: 6px; }
 
-    /* View switch */
-    .viewbar { display: flex; align-items: center; gap: 10px; margin: -4px 0 16px; }
-    .vlabel { color: var(--muted); font-size: 13px; }
+    /* View switch (inside Filters) */
     .viewseg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
     .viewseg button { border: 0; background: transparent; color: var(--muted); font: 600 13px Inter, sans-serif; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
     .viewseg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.35); }
@@ -209,11 +242,6 @@
     .basic .bdot { margin-left: auto; align-self: center; }
 
     /* Suggest a movie */
-    .suggest-btn {
-      margin-top: 14px; border: 1px dashed var(--accent); background: transparent; color: var(--accent);
-      padding: 9px 14px; border-radius: 10px; font: 600 14px Inter, sans-serif; cursor: pointer;
-    }
-    .suggest-btn:hover { background: var(--accent); color: var(--accent-ink); border-style: solid; }
     #suggest { width: min(460px, calc(100vw - 32px)); }
     #suggest form { padding: 22px; display: flex; flex-direction: column; gap: 12px; position: relative; }
     #suggest h3 { font-family: Fraunces, Georgia, serif; font-size: 24px; margin: 0 40px 0 0; }
@@ -269,16 +297,16 @@
       .grid > .card:last-child { margin-right: 16px; }
       .genre h2 { margin: 22px 0 4px; font-size: 18px; justify-content: space-between; }
       .genre h2 small { white-space: nowrap; flex: none; }
-      header h1 { font-size: 26px; }
-      header p { font-size: 14px; }
+      .wrap { padding-top: 20px; }
+      header h1 { font-size: 24px; line-height: 1.15; }
+      .hlinks, .linkbtn { font-size: 13px; }
       .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 5px; margin: 16px -16px 12px; padding: 0 16px; scrollbar-width: none; }
       .tabs::-webkit-scrollbar { display: none; }
-      .tab { padding: 7px 8px; font-size: 13px; flex: 1 1 auto; justify-content: center; gap: 4px; white-space: nowrap; }
+      .tab { padding: 10px 8px; font-size: 14px; flex: 1 1 auto; justify-content: center; gap: 4px; white-space: nowrap; }
       .tab .count { display: none; }
       .notes { font-size: 13px; padding: 12px 14px; }
-      .controls { gap: 8px; margin-bottom: 8px; }
-      .controls input, .controls select { padding: 9px 11px; }
-      .controls select { width: 100%; }
+      .controls { margin-bottom: 6px; }
+      .controls input { padding: 10px 12px; font-size: 16px; }
       .genre h2 small[data-many]::after { content: '  ·  swipe →'; opacity: .7; }
       .film { grid-template-columns: 72px 1fr; }
       .film .fp { width: 72px; }
@@ -289,26 +317,44 @@
   <div class="wrap">
     <header>
       <h1 id="title">The Rachel &amp; Vegas Holiday Movie List</h1>
-      <p id="subtitle">Pick a holiday, then click any movie for details.</p>
-      <div class="hbtns">
-        <button class="suggest-btn" id="suggest-open" type="button">➕ Suggest a movie</button>
-        <button class="suggest-btn about-btn" id="about-open" type="button">📖 About</button>
-      </div>
+      <p class="hlinks">
+        <button class="linkbtn" id="about-open" type="button">About this list</button>
+        <span aria-hidden="true">·</span>
+        <button class="linkbtn" id="suggest-open" type="button">Suggest a movie</button>
+      </p>
     </header>
 
     <nav class="tabs" id="tabs" role="tablist"></nav>
-    <div class="viewbar">
-      <span class="vlabel">View</span>
-      <div class="viewseg" role="group" aria-label="View">
-        <button type="button" data-view="posters" aria-pressed="true">🖼️ Posters</button>
-        <button type="button" data-view="basic" aria-pressed="false">📋 Basic</button>
-      </div>
-    </div>
 
     <div class="controls" id="controls" hidden>
-      <input id="search" type="search" placeholder="Search titles, notes, directors, actors…" aria-label="Search">
-      <select id="genre" aria-label="Genre"></select>
-      <span id="legend"></span>
+      <div class="searchrow">
+        <input id="search" type="search" placeholder="Search movies or actors…" aria-label="Search">
+        <button class="filter-btn" id="filter-btn" type="button" aria-expanded="false" aria-controls="filters">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M4.5 8h7M7 12h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Filters<span class="fcount" id="fcount" hidden></span>
+        </button>
+      </div>
+      <div class="filters" id="filters" hidden>
+        <div class="fgroup" id="genre-group">
+          <div class="flabel">Genre</div>
+          <div class="chips" id="genre" role="group" aria-label="Genre"></div>
+        </div>
+        <div class="fgroup" id="tag-group">
+          <div class="flabel" id="tag-label">Recommended by</div>
+          <div class="chips" id="legend" role="group" aria-labelledby="tag-label"></div>
+        </div>
+        <div class="fgroup">
+          <div class="flabel">Show as</div>
+          <div class="viewseg" role="group" aria-label="Show as">
+            <button type="button" data-view="posters" aria-pressed="true">Posters</button>
+            <button type="button" data-view="basic" aria-pressed="false">List</button>
+          </div>
+        </div>
+        <div class="factions">
+          <button class="linkbtn" id="clear-filters" type="button" hidden>Clear filters</button>
+          <button class="done-btn" id="filters-done" type="button">Done</button>
+        </div>
+      </div>
     </div>
 
     <main id="list"><div class="loading"><div class="spinner"></div>Loading movies…</div></main>
@@ -419,17 +465,25 @@
 
 
       const genres = [...new Set(h.entries.map((e) => e.genre).filter(Boolean))];
-      $('genre').innerHTML = '<option value="">All genres</option>' + genres.map((g) => '<option>' + esc(g) + '</option>').join('');
-      $('genre').hidden = genres.length < 2;
+      $('genre').innerHTML = ['<button type="button" class="chip" data-genre="" aria-pressed="true">All</button>']
+        .concat(genres.map((g) => '<button type="button" class="chip" data-genre="' + esc(g) + '" aria-pressed="false">' + esc(g) + '</button>')).join('');
+      $('genre-group').hidden = genres.length < 2;
+      $('genre').querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+        state.genre = c.dataset.genre;
+        renderList();
+      }));
 
+      // Rachel/Vegas tags read as "Recommended by: Rachel"; any other tag keeps its own name.
+      const people = h.tags.every((t) => /^(vegas|rachel)$/i.test(t));
+      $('tag-label').textContent = people ? 'Recommended by' : 'Tags';
+      $('tag-group').hidden = !h.tags.length;
       $('legend').innerHTML = h.tags.map((t) =>
-        '<button class="chip" aria-pressed="false" data-tag="' + esc(t) + '">' +
-        '<span class="dot" style="background:' + esc(tagColor(t)) + '"></span>' + esc(tagLabel(t)) + '</button>'
-      ).join(' ');
+        '<button type="button" class="chip" aria-pressed="false" data-tag="' + esc(t) + '">' +
+        '<span class="dot" style="background:' + esc(tagColor(t)) + '"></span>' + esc(people ? t : tagLabel(t)) + '</button>'
+      ).join('');
       $('legend').querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
         const t = c.dataset.tag;
         state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t);
-        c.setAttribute('aria-pressed', String(state.tags.has(t)));
         renderList();
       }));
 
@@ -448,7 +502,29 @@
         ...e.films.map((m) => [m.title, m.notes, m.year].concat(m.director, m.writers, m.stars))).join(' ').toLowerCase();
     }
 
+    // Reflect the active filters on the chips, the Filters button badge and "Clear filters".
+    function syncFilterUi() {
+      const n = (state.genre ? 1 : 0) + state.tags.size;
+      $('genre').querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.genre === state.genre)));
+      $('legend').querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(state.tags.has(c.dataset.tag))));
+      $('fcount').textContent = n;
+      $('fcount').hidden = !n;
+      $('filter-btn').classList.toggle('active', !!n);
+      $('filter-btn').setAttribute('aria-label', n ? 'Filters, ' + n + ' active' : 'Filters');
+      $('clear-filters').hidden = !n;
+    }
+    function clearFilters() {
+      state.genre = ''; state.tags.clear(); state.search = ''; $('search').value = '';
+      renderList();
+    }
+    const suggestCta = '<div class="suggest-cta">Don’t see a favorite? <button type="button" class="linkbtn" data-suggest>Suggest a movie</button></div>';
+    function bindListExtras() {
+      $('list').querySelectorAll('[data-suggest]').forEach((b) => b.addEventListener('click', openSuggest));
+      $('list').querySelectorAll('[data-clear]').forEach((b) => b.addEventListener('click', clearFilters));
+    }
+
     function renderList() {
+      syncFilterUi();
       const h = current();
       const q = state.search.toLowerCase().trim();
       const movies = h.entries.filter((m) =>
@@ -456,7 +532,10 @@
         (!state.tags.size || state.tags.has(m.tag)) &&
         (!q || haystack(m).includes(q))
       );
-      if (!movies.length) { $('list').innerHTML = '<div class="empty">No movies match those filters.</div>'; return; }
+      if (!movies.length) {
+        $('list').innerHTML = '<div class="empty">No movies match.<br><button type="button" class="linkbtn" data-clear>Clear search and filters</button></div>' + suggestCta;
+        return bindListExtras();
+      }
 
       const groups = [];
       movies.forEach((m) => {
@@ -477,7 +556,8 @@
           (m.tag ? '<span class="tag" title="' + esc(tagLabel(m.tag)) + '"><span class="dot" style="background:' + esc(tagColor(m.tag)) + '"></span>' + esc(m.tag) + '</span>' : '') +
           '</span></span></button>'
         ).join('') + '</div></section>'
-      ).join('');
+      ).join('') + suggestCta;
+      bindListExtras();
       $('list').querySelectorAll('.card').forEach((c) => c.addEventListener('click', () => openDetails(c.dataset.id)));
     }
 
@@ -496,7 +576,8 @@
             (m.tag ? '<span class="dot bdot" title="' + esc(tagLabel(m.tag)) + '" style="background:' + esc(tagColor(m.tag)) + '"></span>' : '') +
             '</button></li>'
           ).join('') + '</ul></details>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' + suggestCta;
+      bindListExtras();
       $('list').querySelectorAll('.basic li button').forEach((b) => b.addEventListener('click', () => openDetails(b.dataset.id)));
       $('list').querySelectorAll('.basic details').forEach((d) => d.addEventListener('toggle', () => {
         if (filtering) return;
@@ -657,7 +738,13 @@
     $('close').addEventListener('click', () => $('details').close());
     $('details').addEventListener('click', (e) => { if (e.target === $('details')) $('details').close(); });
     $('search').addEventListener('input', (e) => { state.search = e.target.value; renderList(); });
-    $('genre').addEventListener('change', (e) => { state.genre = e.target.value; renderList(); });
+    function toggleFilters(open) {
+      $('filters').hidden = !open;
+      $('filter-btn').setAttribute('aria-expanded', String(open));
+    }
+    $('filter-btn').addEventListener('click', () => toggleFilters($('filters').hidden));
+    $('filters-done').addEventListener('click', () => { toggleFilters(false); $('filter-btn').focus(); });
+    $('clear-filters').addEventListener('click', () => { state.genre = ''; state.tags.clear(); renderList(); });
   </script>
 </body>
 </html>
