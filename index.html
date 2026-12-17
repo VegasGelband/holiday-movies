@@ -35,6 +35,7 @@
     body[data-theme="christmas"]    { --bg:#0c1712; --panel:#13241c; --card:#1b3127; --ink:#f1f8f3; --muted:#a9c6b6; --accent:#e5484d; --accent-ink:#fff; }
 
     * { box-sizing: border-box; }
+    button, a, input, select { touch-action: manipulation; }
     [hidden] { display: none !important; }
     html, body { margin: 0; }
     html { background: #0c1712; }
@@ -243,15 +244,24 @@
     .p-opt:active { transform: scale(.98); }
     .p-opt .e { font-size: 22px; width: 28px; text-align: center; flex: none; }
     .p-opt small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; margin-top: 2px; }
-    .p-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .p-chip {
-      display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background: var(--card); color: var(--ink);
-      border: 1px solid var(--line); border-radius: 999px; padding: 9px 13px; font: 600 14px Inter, sans-serif;
+    .p-rows { display: flex; flex-direction: column; gap: 6px; }
+    .p-row-g {
+      display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line);
+      border-radius: 12px; padding: 6px 6px 6px 12px; transition: border-color .15s, opacity .15s;
     }
-    .p-chip .v { font-size: 13px; width: 0; overflow: hidden; transition: width .15s; }
-    .p-chip[data-v="yes"] { border-color: #4ade80; background: rgba(74,222,128,.12); }
-    .p-chip[data-v="no"] { border-color: rgba(255,255,255,.15); color: var(--muted); text-decoration: line-through; opacity: .75; }
-    .p-chip[data-v="yes"] .v, .p-chip[data-v="no"] .v { width: 18px; }
+    .p-row-g .e { font-size: 18px; width: 22px; text-align: center; flex: none; }
+    .p-row-g .n { flex: 1; min-width: 0; font: 600 14px Inter, sans-serif; line-height: 1.3; }
+    .p-row-g .yn { display: flex; gap: 4px; flex: none; }
+    .p-row-g .yn button {
+      width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: transparent;
+      font-size: 18px; cursor: pointer; filter: grayscale(1); opacity: .55; transition: all .12s;
+    }
+    .p-row-g .yn button[aria-pressed="true"] { filter: none; opacity: 1; }
+    .p-row-g .yn button.y[aria-pressed="true"] { background: rgba(74,222,128,.18); border-color: #4ade80; }
+    .p-row-g .yn button.no[aria-pressed="true"] { background: rgba(248,113,113,.15); border-color: #f87171; }
+    .p-row-g[data-v="yes"] { border-color: #4ade80; }
+    .p-row-g[data-v="no"] { opacity: .7; }
+    .p-row-g[data-v="no"] .n { text-decoration: line-through; color: var(--muted); }
     .p-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
     .p-nav .done-btn { margin-left: auto; }
     .p-result { text-align: center; }
@@ -751,8 +761,9 @@
     }
 
     // ----- Pick for me: a few questions, then a weighted random pick -----
-    const GENRE_EMOJI = [[/ghost|haunt|supernatural|demon|possess|paranormal|spirit/i, '👻'], [/horror|slash|scream|monster|creature|zombie|vampire|gore/i, '🔪'], [/comed|funny|parod|spoof/i, '😂'],
-      [/rom|love/i, '💕'], [/anim|cartoon|stop.?motion/i, '🖍️'], [/famil|kid/i, '👨‍👩‍👧'], [/classic/i, '📼'],
+    const GENRE_EMOJI = [[/hallmark|\btv\b/i, '📺'], [/queer|lgbt|pride/i, '🏳️‍🌈'], [/odds|ends|misc|other/i, '🎁'],
+      [/early|-ish\b/i, '🍂'], [/modern/i, '✨'], [/late 20th|'?[89]0s/i, '📼'], [/classic/i, '🎞️'], [/ghost|haunt|supernatural|demon|possess|paranormal|spirit/i, '👻'], [/horror|slash|scream|monster|creature|zombie|vampire|gore/i, '🔪'], [/comed|funny|parod|spoof/i, '😂'],
+      [/rom|love/i, '💕'], [/anim|cartoon|stop.?motion/i, '🖍️'], [/famil|kid/i, '👨‍👩‍👧'],
       [/action|adventure/i, '💥'], [/music/i, '🎶'], [/thrill|suspense|myster|crime/i, '🕵️'], [/fantas|magic|witch/i, '✨'],
       [/drama/i, '🎭'], [/sci|space|alien/i, '👽'], [/cozy|feel.?good|heart/i, '☕']];
     const genreEmoji = (g) => (GENRE_EMOJI.find(([re]) => re.test(g)) || [0, '🎬'])[1];
@@ -778,7 +789,7 @@
         options: moods.concat([{ value: 'any', emoji: '🎲', label: 'Up for anything' }]) });
       const genres = [...new Set(h.entries.map((e) => e.genre).filter(Boolean))];
       if (genres.length > 1) qs.push({ id: 'genres', type: 'tri', title: 'What are you into tonight?',
-        hint: 'Tap once for 👍, twice for 👎 “not tonight.” Leave the rest.', options: genres });
+        hint: '👍 the ones you’re in the mood for, 👎 any you’re not. Leave the rest.', options: genres });
       const scary = scaleLabel(h, /scary/i);
       if (scary) qs.push({ id: 'scary', label: scary, type: 'one', title: 'How brave are you feeling?', options: [
         { value: 1, emoji: '🕯️', label: 'Lights on, please' }, { value: 2, emoji: '😬', label: 'A few jumps are fine' },
@@ -821,9 +832,12 @@
           (o.sub ? '<small>' + esc(o.sub) + '</small>' : '') + '</span></button>').join('') + '</div>';
       } else {
         const g = pick.answers.genres;
-        body = '<p class="p-hint">' + esc(q.hint) + '</p><div class="p-chips">' + q.options.map((o) =>
-          '<button type="button" class="p-chip" data-g="' + esc(o) + '" data-v="' + (g[o] || '') + '" aria-label="' + esc(o) + '">' +
-          '<span aria-hidden="true">' + genreEmoji(o) + '</span>' + esc(o) + '<span class="v" aria-hidden="true">' + (g[o] === 'yes' ? '👍' : g[o] === 'no' ? '👎' : '') + '</span></button>').join('') + '</div>';
+        body = '<p class="p-hint">' + esc(q.hint) + '</p><div class="p-rows">' + q.options.map((o) =>
+          '<div class="p-row-g" role="group" aria-label="' + esc(o) + '" data-g="' + esc(o) + '" data-v="' + (g[o] || '') + '">' +
+          '<span class="e" aria-hidden="true">' + genreEmoji(o) + '</span><span class="n">' + esc(o) + '</span><span class="yn">' +
+          '<button type="button" class="y" data-set="yes" aria-label="Yes" aria-pressed="' + (g[o] === 'yes') + '">👍</button>' +
+          '<button type="button" class="no" data-set="no" aria-label="Not tonight" aria-pressed="' + (g[o] === 'no') + '">👎</button>' +
+          '</span></div>').join('') + '</div>';
       }
       $('p-content').innerHTML = '<p class="p-kicker">' + esc(h.emoji) + ' Pick for me · ' + (pick.step + 1) + ' of ' + pick.qs.length + '</p>' + dots +
         '<h3 id="p-title">' + esc(q.title) + '</h3>' + body +
@@ -834,13 +848,13 @@
       $('p-content').querySelectorAll('.p-opt').forEach((b) => b.addEventListener('click', () => {
         pick.answers[q.id] = b.dataset.v; pick.step++; renderPickerStep();
       }));
-      $('p-content').querySelectorAll('.p-chip').forEach((b) => b.addEventListener('click', () => {
-        const g = b.dataset.g, cur = pick.answers.genres[g];
-        const next = !cur ? 'yes' : cur === 'yes' ? 'no' : '';
+      // One tap each: 👍 or 👎; tapping the lit one again clears it.
+      $('p-content').querySelectorAll('.p-row-g [data-set]').forEach((b) => b.addEventListener('click', () => {
+        const row = b.closest('.p-row-g'), g = row.dataset.g;
+        const next = pick.answers.genres[g] === b.dataset.set ? '' : b.dataset.set;
         if (next) pick.answers.genres[g] = next; else delete pick.answers.genres[g];
-        b.dataset.v = next;
-        b.querySelector('.v').textContent = next === 'yes' ? '👍' : next === 'no' ? '👎' : '';
-        b.setAttribute('aria-label', g + (next === 'yes' ? ', yes' : next === 'no' ? ', not tonight' : ''));
+        row.dataset.v = next;
+        row.querySelectorAll('[data-set]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.set === next)));
       }));
       $('p-content').querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => {
         if (b.dataset.nav === 'back') pick.step--;
