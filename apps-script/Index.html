@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #14101c; --panel: #1f1a2b; --card: #2a2338; --ink: #f4eefc; --muted: #b3a8c6;
+      --accent: #ff8a1f; --accent-ink: #1a0f00; --line: rgba(255,255,255,.08);
+      --radius: 14px;
+    }
+    body[data-theme="halloween"]    { --bg:#130f1a; --panel:#1e1729; --card:#2a2038; --accent:#ff8a1f; --accent-ink:#1a0f00; }
+    body[data-theme="thanksgiving"] { --bg:#1b120b; --panel:#2a1c12; --card:#38261a; --ink:#fbf1e6; --muted:#d2b9a0; --accent:#e0a243; --accent-ink:#241500; }
+    body[data-theme="christmas"]    { --bg:#0c1712; --panel:#13241c; --card:#1b3127; --ink:#f1f8f3; --muted:#a9c6b6; --accent:#e5484d; --accent-ink:#fff; }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; }
+    body {
+      font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--ink);
+      transition: background .35s ease; min-height: 100vh;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+    header h1 {
+      font-family: Fraunces, Georgia, serif; font-weight: 800; font-size: clamp(28px, 4.5vw, 46px);
+      margin: 0 0 6px; letter-spacing: -.01em;
+    }
+    header p { margin: 0; color: var(--muted); }
+    header a { color: var(--accent); }
+
+    .tabs { display: flex; gap: 8px; margin: 26px 0 18px; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+      padding: 10px 18px; border-radius: 999px; font: 600 15px Inter, sans-serif; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; transition: transform .15s, background .2s;
+    }
+    .tab:hover { transform: translateY(-1px); }
+    .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    .tab .count { opacity: .7; font-weight: 500; font-size: 13px; }
+
+    .notes {
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 14px 18px; color: var(--muted); font-size: 14px; line-height: 1.55; margin-bottom: 18px;
+    }
+    .notes p { margin: 0 0 10px; white-space: pre-line; }
+    .notes p:last-child { margin-bottom: 0; }
+
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 22px; }
+    .controls input, .controls select {
+      background-color: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; font: 14px Inter, sans-serif;
+    }
+    .controls input { flex: 1 1 260px; }
+    .controls select, #suggest select {
+      -webkit-appearance: none; appearance: none; max-width: 100%;
+      padding-right: 38px !important; cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b3a8c6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 8px;
+    }
+    .chip {
+      border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px;
+      padding: 7px 12px; font: 500 13px Inter, sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .chip[aria-pressed="true"] { background: var(--card); border-color: var(--accent); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+
+    .genre h2 {
+      font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 20px; margin: 30px 0 12px;
+      display: flex; align-items: baseline; gap: 10px;
+    }
+    .genre h2 small { font: 500 13px Inter, sans-serif; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 0; text-align: left; color: var(--ink); cursor: pointer; overflow: hidden;
+      font: inherit; display: flex; flex-direction: column;
+      transition: transform .15s, border-color .15s;
+    }
+    .card:hover, .card:focus-visible { transform: translateY(-3px); border-color: var(--accent); outline: none; }
+    .poster { aspect-ratio: 2 / 3; width: 100%; background: var(--panel); display: block; object-fit: cover; }
+    .poster.none { display: flex; align-items: center; justify-content: center; font-size: 38px; }
+    .card .body { padding: 10px 11px 11px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .card .t { font-weight: 600; font-size: 14px; line-height: 1.3; }
+    .card .meta { color: var(--muted); font-size: 12px; margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+    .card .meta > span:first-child { white-space: nowrap; }
+    .card .meta .tag { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .tag { font-size: 12px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+
+    .empty, .loading { text-align: center; color: var(--muted); padding: 60px 0; }
+    .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Details dialog */
+    dialog {
+      border: 1px solid var(--line); border-radius: 18px; background: var(--panel); color: var(--ink);
+      width: min(760px, calc(100vw - 32px)); padding: 0; box-shadow: 0 30px 80px rgba(0,0,0,.5);
+    }
+    dialog::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(2px); }
+    .d-wrap { display: grid; grid-template-columns: 220px 1fr; }
+    .d-poster { width: 100%; height: 100%; min-height: 330px; object-fit: cover; display: block; background: var(--card); }
+    .d-poster.none { display: flex; align-items: center; justify-content: center; font-size: 60px; }
+    .d-main { padding: 22px 22px 22px; position: relative; min-width: 0; }
+    .d-main h3 { font-family: Fraunces, Georgia, serif; font-size: 28px; margin: 0 40px 6px 0; line-height: 1.15; }
+    .d-sub { color: var(--muted); font-size: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .close {
+      position: absolute; top: 14px; right: 14px; background: var(--card); border: 0; color: var(--ink);
+      width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer;
+    }
+    .quote { font-size: 15px; line-height: 1.5; margin: 0 0 16px; padding-left: 12px; border-left: 3px solid var(--accent); }
+    dl { display: grid; grid-template-columns: fit-content(150px) 1fr; gap: 8px 16px; margin: 0 0 18px; font-size: 14px; line-height: 1.45; }
+    dt { max-width: 150px; }
+    dt { color: var(--muted); }
+    dd { margin: 0; }
+    .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .links a {
+      text-decoration: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 500;
+    }
+    .links a:hover { border-color: var(--accent); }
+    /* Franchise cards: a stack of cards peeking out behind, plus a solid badge */
+    .grid { padding-top: 8px; }
+    .card.stack {
+      box-shadow: 5px -5px 0 -1px var(--card), 5px -5px 0 0 var(--line),
+                  10px -10px 0 -2px var(--panel), 10px -10px 0 -1px var(--line);
+      margin: 0 10px 0 0;
+    }
+    .card.stack:hover, .card.stack:focus-visible { box-shadow: 5px -5px 0 -1px var(--card), 5px -5px 0 0 var(--accent),
+                  10px -10px 0 -2px var(--panel), 10px -10px 0 -1px var(--accent); }
+    .badge {
+      position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px;
+      background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700;
+      padding: 4px 9px 4px 7px; border-radius: 7px; box-shadow: 0 2px 8px rgba(0,0,0,.55); letter-spacing: .01em;
+    }
+    .card .pw { position: relative; display: block; }
+    .films { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
+    .film { display: grid; grid-template-columns: 92px 1fr; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+    .film .fp { width: 92px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; background: var(--panel); display: block; }
+    .film .fp.none { display: flex; align-items: center; justify-content: center; font-size: 30px; }
+    .film h4 { margin: 0 0 2px; font-size: 16px; line-height: 1.25; }
+    .film .fy { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+    .film dl { margin-bottom: 10px; font-size: 13px; gap: 5px 12px; }
+    .film .links a { padding: 6px 10px; font-size: 12px; }
+    .film .quote { font-size: 14px; margin-bottom: 10px; }
+    dialog.group { width: min(820px, calc(100vw - 32px)); }
+    dialog.group .d-wrap { grid-template-columns: 1fr; }
+    dialog.group #d-poster { display: none; }
+    /* Header buttons + About pop-up */
+    .hbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .hbtns .suggest-btn { margin-top: 0; }
+    #about { width: min(560px, calc(100vw - 32px)); }
+    #about .about-body { padding: 22px 24px 24px; position: relative; }
+    #about h3 { font-family: Fraunces, Georgia, serif; font-size: 24px; margin: 0 40px 4px 0; }
+    #about .which { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+    #about .notes { margin: 0; }
+    #about .legend-h { margin: 18px 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    #about .legend-row { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; }
+    #about .legend-row span { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* View switch */
+    .viewbar { display: flex; align-items: center; gap: 10px; margin: -4px 0 16px; }
+    .vlabel { color: var(--muted); font-size: 13px; }
+    .viewseg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+    .viewseg button { border: 0; background: transparent; color: var(--muted); font: 600 13px Inter, sans-serif; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+    .viewseg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+
+    /* Basic mode: spreadsheet-style collapsible sections */
+    .basic details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+    .basic summary {
+      list-style: none; cursor: pointer; padding: 13px 16px; display: flex; align-items: center; gap: 10px;
+      font: 600 16px Fraunces, Georgia, serif;
+    }
+    .basic summary::-webkit-details-marker { display: none; }
+    .basic summary .chev { transition: transform .15s; color: var(--muted); font-size: 12px; width: 12px; }
+    .basic details[open] summary .chev { transform: rotate(90deg); }
+    .basic summary .n { margin-left: auto; font: 500 13px Inter, sans-serif; color: var(--muted); }
+    .basic summary:hover { background: var(--card); }
+    .basic ul { list-style: none; margin: 0; padding: 0 0 6px; border-top: 1px solid var(--line); }
+    .basic li button {
+      width: 100%; display: flex; align-items: baseline; gap: 10px; text-align: left; cursor: pointer;
+      background: transparent; border: 0; color: var(--ink); font: 15px Inter, sans-serif; padding: 10px 16px 10px 38px;
+    }
+    .basic li + li button { border-top: 1px solid var(--line); }
+    .basic li button:hover, .basic li button:focus-visible { background: var(--card); outline: none; }
+    .basic .bt { font-weight: 500; }
+    .basic .by { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .basic .bf { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .basic .bdot { margin-left: auto; align-self: center; }
+
+    /* Suggest a movie */
+    .suggest-btn {
+      margin-top: 14px; border: 1px dashed var(--accent); background: transparent; color: var(--accent);
+      padding: 9px 14px; border-radius: 10px; font: 600 14px Inter, sans-serif; cursor: pointer;
+    }
+    .suggest-btn:hover { background: var(--accent); color: var(--accent-ink); border-style: solid; }
+    #suggest { width: min(460px, calc(100vw - 32px)); }
+    #suggest form { padding: 22px; display: flex; flex-direction: column; gap: 12px; position: relative; }
+    #suggest h3 { font-family: Fraunces, Georgia, serif; font-size: 24px; margin: 0 40px 0 0; }
+    #suggest p.sub { margin: -4px 0 4px; color: var(--muted); font-size: 14px; }
+    #suggest label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
+    #suggest label b { color: var(--ink); font-weight: 600; }
+    #suggest input, #suggest select, #suggest textarea {
+      background-color: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; font: 15px Inter, sans-serif;
+    }
+    #suggest input:focus, #suggest select:focus, #suggest textarea:focus { outline: none; border-color: var(--accent); }
+    #suggest textarea { min-height: 70px; resize: vertical; }
+    #suggest .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    #suggest .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    #suggest .submit { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 12px; font: 700 15px Inter, sans-serif; cursor: pointer; }
+    #suggest .submit[disabled] { opacity: .6; cursor: wait; }
+    #suggest .msg { font-size: 14px; min-height: 1em; }
+    #suggest .msg.err { color: #f87171; }
+    #suggest .thanks { padding: 34px 26px 26px; text-align: center; position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    #suggest .thanks .big { font-size: 48px; line-height: 1; }
+    #suggest .thanks h3 { margin: 0; }
+    #suggest .thanks .sub { margin: 0 0 8px; line-height: 1.5; max-width: 340px; }
+    #suggest .thanks .actions { display: flex; gap: 10px; width: 100%; }
+    #suggest .thanks .actions button { flex: 1; }
+    #suggest .ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: 600 15px Inter, sans-serif; cursor: pointer; }
+    #suggest .ghost:hover { border-color: var(--accent); }
+
+    /* Horror meters for Scary? / Off-putting? */
+    .meter { display: flex; flex-direction: column; gap: 4px; }
+    .meter .row1 { display: flex; align-items: center; gap: 10px; }
+    .meter .face { font-size: 20px; line-height: 1; width: 24px; text-align: center; }
+    .segs { display: flex; gap: 4px; }
+    .seg { width: 26px; height: 9px; border-radius: 5px; background: rgba(255,255,255,.12); }
+    .seg.on.l1 { background: #4ade80; } .seg.on.l2 { background: #facc15; }
+    .seg.on.l3 { background: #fb923c; } .seg.on.l4 { background: #dc2626; box-shadow: 0 0 8px rgba(220,38,38,.7); }
+    .meter .cap { font-size: 13px; color: var(--ink); }
+    .meter .cap b { font-weight: 600; }
+    .meter .orig { color: var(--muted); font-size: 12px; }
+    .meter.special .cap { font-style: italic; }
+    @media (max-width: 620px) {
+      .d-wrap { grid-template-columns: 1fr; }
+      .d-poster { max-height: 320px; min-height: 0; object-fit: contain; background: #000; }
+      /* Phones: each genre is a swipeable, snapping row (rolodex style) */
+      .wrap { padding-left: 16px; padding-right: 16px; }
+      .grid {
+        display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory; scroll-padding-left: 16px;
+        margin: 0 -16px; padding: 12px 16px 10px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      }
+      .grid::-webkit-scrollbar { display: none; }
+      .grid > .card { flex: 0 0 44%; max-width: 180px; scroll-snap-align: start; }
+      .grid > .card.stack { margin-right: 6px; }
+      .grid > .card:last-child { margin-right: 16px; }
+      .genre h2 { margin: 22px 0 4px; font-size: 18px; justify-content: space-between; }
+      .genre h2 small { white-space: nowrap; flex: none; }
+      header h1 { font-size: 26px; }
+      header p { font-size: 14px; }
+      .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 5px; margin: 16px -16px 12px; padding: 0 16px; scrollbar-width: none; }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tab { padding: 7px 8px; font-size: 13px; flex: 1 1 auto; justify-content: center; gap: 4px; white-space: nowrap; }
+      .tab .count { display: none; }
+      .notes { font-size: 13px; padding: 12px 14px; }
+      .controls { gap: 8px; margin-bottom: 8px; }
+      .controls input, .controls select { padding: 9px 11px; }
+      .controls select { width: 100%; }
+      .genre h2 small[data-many]::after { content: '  ·  swipe →'; opacity: .7; }
+      .film { grid-template-columns: 72px 1fr; }
+      .film .fp { width: 72px; }
+    }
+  </style>
+</head>
+<body data-theme="halloween">
+  <div class="wrap">
+    <header>
+      <h1 id="title">The Rachel &amp; Vegas Holiday Movie List</h1>
+      <p id="subtitle">Pick a holiday, then click any movie for details.</p>
+      <div class="hbtns">
+        <button class="suggest-btn" id="suggest-open" type="button">➕ Suggest a movie</button>
+        <button class="suggest-btn about-btn" id="about-open" type="button">📖 About</button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+    <div class="viewbar">
+      <span class="vlabel">View</span>
+      <div class="viewseg" role="group" aria-label="View">
+        <button type="button" data-view="posters" aria-pressed="true">🖼️ Posters</button>
+        <button type="button" data-view="basic" aria-pressed="false">📋 Basic</button>
+      </div>
+    </div>
+
+    <div class="controls" id="controls" hidden>
+      <input id="search" type="search" placeholder="Search titles, notes, directors, actors…" aria-label="Search">
+      <select id="genre" aria-label="Genre"></select>
+      <span id="legend"></span>
+    </div>
+
+    <main id="list"><div class="loading"><div class="spinner"></div>Loading movies…</div></main>
+  </div>
+
+  <dialog id="details" aria-labelledby="d-title">
+    <div class="d-wrap">
+      <div id="d-poster"></div>
+      <div class="d-main">
+        <button class="close" id="close" aria-label="Close">×</button>
+        <h3 id="d-title"></h3>
+        <div class="d-sub" id="d-sub"></div>
+        <div id="d-body"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="about" aria-labelledby="a-title">
+    <div class="about-body">
+      <button class="close" type="button" id="about-close" aria-label="Close">×</button>
+      <h3 id="a-title">About this list</h3>
+      <div id="about-content"></div>
+    </div>
+  </dialog>
+
+  <dialog id="suggest" aria-labelledby="s-title">
+    <form id="suggest-form" novalidate>
+      <button class="close" type="button" id="suggest-close" aria-label="Close">×</button>
+      <h3 id="s-title">Suggest a movie</h3>
+      <p class="sub">Bad movies allowed, boring movies not.</p>
+      <label><b>Your name *</b><input name="name" required maxlength="60" autocomplete="name"></label>
+      <label><b>Movie title *</b><input name="title" required maxlength="150"></label>
+      <div class="row2">
+        <label><b>Release year *</b><input name="year" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="e.g. 1987"></label>
+        <label><b>Holiday</b><select name="holiday"></select></label>
+      </div>
+      <label><b>Why it belongs (optional)</b><textarea name="note" maxlength="500"></textarea></label>
+      <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      <div class="msg" id="suggest-msg" role="status"></div>
+      <button class="submit" type="submit">Send suggestion</button>
+    </form>
+    <div class="thanks" id="suggest-thanks" hidden>
+      <button class="close" type="button" id="suggest-close2" aria-label="Close">×</button>
+      <div class="big">🍿</div>
+      <h3>Thanks!</h3>
+      <p class="sub" id="suggest-thanks-text"></p>
+      <div class="actions">
+        <button class="ghost" type="button" id="suggest-done">Done</button>
+        <button class="submit" type="button" id="suggest-again">Suggest another</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const state = { data: null, holiday: null, search: '', genre: '', tags: new Set(), view: 'posters', open: new Set() };
+    try { if (localStorage.getItem('hml:view') === 'basic') state.view = 'basic'; } catch (e) {}
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const TAG_COLORS = { vegas: '#e07b1a', rachel: '#a855f7', 'the twilight saga': '#9fc4c9' };
+    const FALLBACK = ['#38bdf8', '#f472b6', '#4ade80', '#facc15'];
+    const tagColor = (t) => TAG_COLORS[String(t).toLowerCase()] || FALLBACK[Math.abs([...String(t)].reduce((a, c) => a + c.charCodeAt(0), 0)) % FALLBACK.length];
+    const tagLabel = (t) => /^(vegas|rachel)$/i.test(t) ? t + ' recommends' : t;
+
+    google.script.run
+      .withSuccessHandler(init)
+      .withFailureHandler((err) => {
+        $('list').innerHTML = '<div class="empty">Couldn’t load the movie list.<br><small>' + esc(err && err.message) + '</small></div>';
+      })
+      .getMovieData();
+
+    function init(data) {
+      state.data = data;
+      const month = new Date().getMonth(); // 0 = Jan
+      const seasonal = month === 9 ? 'halloween' : month === 10 ? 'thanksgiving' : month === 11 ? 'christmas' : null;
+      const start = data.holidays.find((h) => h.key === seasonal) || data.holidays[0];
+      renderTabs();
+      selectHoliday(start.key);
+    }
+
+    function current() { return state.data.holidays.find((h) => h.key === state.holiday); }
+
+    function renderTabs() {
+      $('tabs').innerHTML = state.data.holidays.map((h) =>
+        '<button class="tab" role="tab" data-key="' + esc(h.key) + '" aria-selected="false">' +
+        '<span>' + esc(h.emoji) + '</span>' + esc(h.name) + '<span class="count">' + h.entries.reduce((n, e) => n + e.films.length, 0) + '</span></button>'
+      ).join('');
+      $('tabs').querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => selectHoliday(b.dataset.key)));
+    }
+
+    function selectHoliday(key) {
+      state.holiday = key; state.genre = ''; state.tags.clear(); state.search = '';
+      $('search').value = '';
+      document.body.dataset.theme = key;
+      $('tabs').querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.key === key)));
+      const h = current();
+
+
+      const genres = [...new Set(h.entries.map((e) => e.genre).filter(Boolean))];
+      $('genre').innerHTML = '<option value="">All genres</option>' + genres.map((g) => '<option>' + esc(g) + '</option>').join('');
+      $('genre').hidden = genres.length < 2;
+
+      $('legend').innerHTML = h.tags.map((t) =>
+        '<button class="chip" aria-pressed="false" data-tag="' + esc(t) + '">' +
+        '<span class="dot" style="background:' + esc(tagColor(t)) + '"></span>' + esc(tagLabel(t)) + '</button>'
+      ).join(' ');
+      $('legend').querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+        const t = c.dataset.tag;
+        state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t);
+        c.setAttribute('aria-pressed', String(state.tags.has(t)));
+        renderList();
+      }));
+
+      $('controls').hidden = false;
+      renderList();
+    }
+
+    function posterHtml(m, cls, emoji) {
+      return m.posterUrl
+        ? '<img class="' + cls + '" loading="lazy" referrerpolicy="no-referrer" alt="' + esc(m.title) + ' poster" src="' + esc(m.posterUrl) + '">'
+        : '<div class="' + cls + ' none">' + esc(emoji) + '</div>';
+    }
+
+    function haystack(e) {
+      return [e.title, e.notes, e.genre, e.year, e.tag].concat(Object.values(e.extra || {}),
+        ...e.films.map((m) => [m.title, m.notes, m.year].concat(m.director, m.writers, m.stars))).join(' ').toLowerCase();
+    }
+
+    function renderList() {
+      const h = current();
+      const q = state.search.toLowerCase().trim();
+      const movies = h.entries.filter((m) =>
+        (!state.genre || m.genre === state.genre) &&
+        (!state.tags.size || state.tags.has(m.tag)) &&
+        (!q || haystack(m).includes(q))
+      );
+      if (!movies.length) { $('list').innerHTML = '<div class="empty">No movies match those filters.</div>'; return; }
+
+      const groups = [];
+      movies.forEach((m) => {
+        let g = groups[groups.length - 1];
+        if (!g || g.name !== m.genre) groups.push(g = { name: m.genre, items: [] });
+        g.items.push(m);
+      });
+
+      if (state.view === 'basic') return renderBasic(h, groups, !!(q || state.genre || state.tags.size));
+
+      $('list').innerHTML = groups.map((g) =>
+        '<section class="genre"><h2>' + esc(g.name || 'Other') + '<small' + (g.items.length > 2 ? ' data-many' : '') + '>' + g.items.length + '</small></h2><div class="grid">' +
+        g.items.map((m) =>
+          '<button class="card' + (m.films.length > 1 ? ' stack' : '') + '" data-id="' + esc(m.id) + '"><span class="pw">' + posterHtml(m, 'poster', h.emoji) +
+          (m.films.length > 1 ? '<span class="badge">🎞️ ' + m.films.length + ' films</span>' : '') + '</span>' +
+          '<span class="body"><span class="t">' + esc(m.title) + '</span>' +
+          '<span class="meta"><span>' + esc(m.year || '') + '</span>' +
+          (m.tag ? '<span class="tag" title="' + esc(tagLabel(m.tag)) + '"><span class="dot" style="background:' + esc(tagColor(m.tag)) + '"></span>' + esc(m.tag) + '</span>' : '') +
+          '</span></span></button>'
+        ).join('') + '</div></section>'
+      ).join('');
+      $('list').querySelectorAll('.card').forEach((c) => c.addEventListener('click', () => openDetails(c.dataset.id)));
+    }
+
+    // Basic mode: sections start collapsed (opened ones stay open); any active
+    // search or filter opens every matching section so results are visible.
+    function renderBasic(h, groups, filtering) {
+      $('list').innerHTML = '<div class="basic">' + groups.map((g) => {
+        const key = h.key + '|' + g.name;
+        const open = filtering || state.open.has(key);
+        return '<details data-key="' + esc(key) + '"' + (open ? ' open' : '') + '><summary><span class="chev">▶</span>' +
+          esc(g.name || 'Other') + '<span class="n">' + g.items.length + '</span></summary><ul>' +
+          g.items.map((m) =>
+            '<li><button type="button" data-id="' + esc(m.id) + '"><span class="bt">' + esc(m.title) + '</span>' +
+            '<span class="by">' + esc(m.year || '') + '</span>' +
+            (m.films.length > 1 ? '<span class="bf">· ' + m.films.length + ' films</span>' : '') +
+            (m.tag ? '<span class="dot bdot" title="' + esc(tagLabel(m.tag)) + '" style="background:' + esc(tagColor(m.tag)) + '"></span>' : '') +
+            '</button></li>'
+          ).join('') + '</ul></details>';
+      }).join('') + '</div>';
+      $('list').querySelectorAll('.basic li button').forEach((b) => b.addEventListener('click', () => openDetails(b.dataset.id)));
+      $('list').querySelectorAll('.basic details').forEach((d) => d.addEventListener('toggle', () => {
+        if (filtering) return;
+        d.open ? state.open.add(d.dataset.key) : state.open.delete(d.dataset.key);
+      }));
+    }
+
+    function setView(v) {
+      state.view = v;
+      try { localStorage.setItem('hml:view', v); } catch (e) {}
+      document.querySelectorAll('.viewseg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+      if (state.data) renderList();
+    }
+    document.querySelectorAll('.viewseg button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+    setView(state.view);
+
+    function creditRows(m) {
+      const rows = [];
+      const people = (label, list) => list && list.length && rows.push([label, list.join(', ')]);
+      people(m.director.length > 1 ? 'Directors' : 'Director', m.director);
+      people(m.writers.length > 1 ? 'Writers' : 'Writer', m.writers);
+      people('Stars', m.stars);
+      return rows;
+    }
+    const dl = (rows) => rows.length ? '<dl>' + rows.map((r) => '<dt>' + esc(r[0]) + '</dt><dd>' + (r[2] ? r[1] : esc(r[1])) + '</dd>').join('') + '</dl>' : '';
+
+    // Sliding-scale meters for the rating columns. Level 1–4, from the sheet's words.
+    const LEVELS = { not: 1, medium: 2, quite: 3, yes: 4 };
+    const SCALES = [
+      { test: /scary/i, steps: [
+        ['🕯️', 'Lights-on friendly'],
+        ['😬', 'A few jumps'],
+        ['😱', 'Sleep with the lights on'],
+        ['💀', "Don't watch alone"] ] },
+      { test: /off-?putting|gross|gore/i, steps: [
+        ['🍿', 'Snack-safe'],
+        ['😖', 'A little squirmy'],
+        ['🤢', 'Peek through your fingers'],
+        ['🩸', 'Bring a bucket'] ] },
+    ];
+    function meterHtml(label, value) {
+      const scale = SCALES.find((sc) => sc.test.test(label));
+      if (!scale) return null;
+      const lvl = LEVELS[String(value).toLowerCase().replace(/[^a-z]/g, '')];
+      if (!lvl) {
+        // Off-scale answers (e.g. "Twilight") keep their own word, with a wink.
+        return '<div class="meter special"><div class="row1"><span class="face">🦇</span>' +
+          '<span class="cap">Off the charts: <b>' + esc(value) + '</b></span></div></div>';
+      }
+      const [face, cap] = scale.steps[lvl - 1];
+      return '<div class="meter" title="' + esc(value) + ' (' + lvl + ' of 4)"><div class="row1"><span class="face">' + face + '</span>' +
+        '<span class="segs">' + [1, 2, 3, 4].map((i) => '<span class="seg l' + lvl + (i <= lvl ? ' on' : '') + '"></span>').join('') + '</span></div>' +
+        '<span class="cap"><b>' + esc(cap) + '</b> <span class="orig">· ' + esc(value) + '</span></span></div>';
+    }
+    const extraRow = (k, v) => { const m = meterHtml(k, v); return m ? [k, m, true] : [k, v]; };
+    function linksHtml(m) {
+      const qs = encodeURIComponent(m.title + (m.year ? ' ' + m.year : ''));
+      return '<div class="links">' +
+        (m.wiki ? '<a href="' + esc(m.wiki) + '" target="_blank" rel="noopener">Wikipedia</a>' : '') +
+        '<a href="https://letterboxd.com/search/' + encodeURIComponent(m.title) + '/" target="_blank" rel="noopener">Letterboxd</a>' +
+        '<a href="https://www.justwatch.com/us/search?q=' + encodeURIComponent(m.title) + '" target="_blank" rel="noopener">Where to watch</a>' +
+        '<a href="https://www.imdb.com/find/?q=' + qs + '" target="_blank" rel="noopener">IMDb</a>' +
+        '<a href="https://www.youtube.com/results?search_query=' + encodeURIComponent(m.title + ' ' + (m.year || '') + ' trailer') + '" target="_blank" rel="noopener">Trailer</a>' +
+        '</div>';
+    }
+
+    function openDetails(id) {
+      const h = current();
+      const e = h.entries.find((x) => x.id === id);
+      if (!e) return;
+      const group = e.films.length > 1;
+      $('details').classList.toggle('group', group);
+      $('d-poster').innerHTML = group ? '' : posterHtml(e.films[0], 'd-poster', h.emoji);
+      $('d-title').textContent = e.title;
+      $('d-sub').innerHTML = [
+        e.year && '<span>' + esc(e.year) + '</span>',
+        group && '<span>' + e.films.length + ' films</span>',
+        e.genre && '<span>' + esc(e.genre) + '</span>',
+        e.tag && '<span class="tag"><span class="dot" style="background:' + esc(tagColor(e.tag)) + '"></span>' + esc(tagLabel(e.tag)) + '</span>',
+      ].filter(Boolean).join('<span>·</span>');
+
+      const shared = h.extraLabels.filter((k) => e.extra && e.extra[k]).map((k) => extraRow(k, e.extra[k]));
+      let body = (e.notes ? '<p class="quote">' + esc(e.notes) + '</p>' : '');
+      if (!group) {
+        body += dl(creditRows(e.films[0]).concat(shared)) + linksHtml(e.films[0]);
+      } else {
+        body += dl(shared) + '<div class="films">' + e.films.map((m) =>
+          '<section class="film">' + posterHtml(m, 'fp', h.emoji) + '<div>' +
+          '<h4>' + esc(m.title) + '</h4><div class="fy">' + esc(m.year || '') + '</div>' +
+          (m.notes && m.notes !== e.notes ? '<p class="quote">' + esc(m.notes) + '</p>' : '') +
+          dl(creditRows(m)) + linksHtml(m) + '</div></section>'
+        ).join('') + '</div>';
+      }
+      $('d-body').innerHTML = body;
+      $('details').showModal();
+      $('details').scrollTop = 0;
+    }
+
+    // ----- About -----
+    function openAbout() {
+      const h = state.data && current();
+      if (!h) return;
+      $('about-content').innerHTML =
+        '<p class="which">' + esc(h.emoji) + ' The ' + esc(h.name) + ' list</p>' +
+        (h.notes.length ? '<div class="notes">' + h.notes.map((n) => '<p>' + esc(n) + '</p>').join('') + '</div>' : '') +
+        (h.tags.length ? '<div class="legend-h">Colored dots</div><div class="legend-row">' +
+          h.tags.map((t) => '<span><span class="dot" style="background:' + esc(tagColor(t)) + '"></span>' + esc(tagLabel(t)) + '</span>').join('') +
+          '</div>' : '');
+      $('about').showModal();
+    }
+    $('about-open').addEventListener('click', openAbout);
+    $('about-close').addEventListener('click', () => $('about').close());
+    $('about').addEventListener('click', (e) => { if (e.target === $('about')) $('about').close(); });
+
+    // ----- Suggest a movie -----
+    function openSuggest() {
+      const f = $('suggest-form');
+      f.elements.holiday.innerHTML = '<option value="">Not sure</option>' + (state.data ? state.data.holidays : [])
+        .map((h) => '<option' + (h.key === state.holiday ? ' selected' : '') + '>' + esc(h.name) + '</option>').join('');
+      $('suggest-msg').textContent = ''; $('suggest-msg').className = 'msg';
+      f.hidden = false; $('suggest-thanks').hidden = true;
+      $('suggest').showModal();
+      setTimeout(() => f.elements.name.focus(), 50);
+    }
+    $('suggest-open').addEventListener('click', openSuggest);
+    $('suggest-close').addEventListener('click', () => $('suggest').close());
+    $('suggest').addEventListener('click', (e) => { if (e.target === $('suggest')) $('suggest').close(); });
+    $('suggest-close2').addEventListener('click', () => $('suggest').close());
+    $('suggest-done').addEventListener('click', () => $('suggest').close());
+    $('suggest-again').addEventListener('click', () => { $('suggest-form').reset(); openSuggest(); });
+    $('suggest-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target, msg = $('suggest-msg');
+      const data = { name: f.elements.name.value, title: f.elements.title.value, year: f.elements.year.value, holiday: f.elements.holiday.value, note: f.elements.note.value, website: f.elements.website.value };
+      const err = !data.name.trim() ? 'Please add your name.' : !data.title.trim() ? 'Please add the movie title.'
+        : !/^\d{4}$/.test(data.year.trim()) ? 'Please add a 4-digit release year.' : '';
+      if (err) { msg.textContent = err; msg.className = 'msg err'; return; }
+      const btn = f.querySelector('.submit');
+      btn.disabled = true; btn.textContent = 'Sending…'; msg.textContent = ''; msg.className = 'msg';
+      google.script.run
+        .withSuccessHandler(() => {
+          btn.disabled = false; btn.textContent = 'Send suggestion';
+          $('suggest-thanks-text').textContent = '“' + data.title.trim() + '” (' + data.year.trim() + ') is in the queue. Rachel & Vegas will take a look.';
+          f.reset(); f.hidden = true; $('suggest-thanks').hidden = false;
+        })
+        .withFailureHandler((x) => {
+          btn.disabled = false; btn.textContent = 'Send suggestion';
+          const m = x && x.message ? x.message.replace(/^Exception:\s*/, '') : '';
+          msg.textContent = /permission|authoriz/i.test(m) || !m
+            ? 'Sorry — suggestions aren’t working right now. Please try again later.' : m;
+          msg.className = 'msg err';
+        })
+        .submitSuggestion(data);
+    });
+
+    $('close').addEventListener('click', () => $('details').close());
+    $('details').addEventListener('click', (e) => { if (e.target === $('details')) $('details').close(); });
+    $('search').addEventListener('input', (e) => { state.search = e.target.value; renderList(); });
+    $('genre').addEventListener('change', (e) => { state.genre = e.target.value; renderList(); });
+  </script>
+</body>
+</html>
