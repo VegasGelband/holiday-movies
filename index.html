@@ -266,7 +266,8 @@
     .p-result.spinning h3, .p-result.spinning .p-poster { filter: blur(1px); }
     .p-result.landed .p-poster { animation: land .45s cubic-bezier(.2,1.6,.4,1); }
     @keyframes land { from { transform: scale(.85) rotate(-4deg); } to { transform: none; } }
-    @media (max-width: 420px) { .pick-btn .long { display: none; } }
+    /* Phones: the pick button gets its own full-width row under search so the label fits */
+    @media (max-width: 620px) { .searchrow { flex-wrap: wrap; } .pick-btn { order: 3; flex: 1 0 100%; justify-content: center; padding: 12px 14px; font-size: 15px; } }
     @media (prefers-reduced-motion: reduce) { .p-result.landed .p-poster { animation: none; } }
 
     /* View switch (inside Filters) */
@@ -384,8 +385,8 @@
 
     <div class="controls" id="controls" hidden>
       <div class="searchrow">
-        <input id="search" type="search" placeholder="Search…" aria-label="Search">
-        <button class="pick-btn" id="pick-open" type="button"><span aria-hidden="true">🎲</span> Pick<span class="long">&nbsp;for me</span></button>
+        <input id="search" type="search" placeholder="Search movies or actors…" aria-label="Search">
+        <button class="pick-btn" id="pick-open" type="button"><span aria-hidden="true">🎲</span> Can’t decide? Pick a movie for me</button>
         <button class="filter-btn" id="filter-btn" type="button" aria-expanded="false" aria-controls="filters">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M4.5 8h7M7 12h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           Filters<span class="fcount" id="fcount" hidden></span>
