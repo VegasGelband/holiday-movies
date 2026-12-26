@@ -66,7 +66,7 @@
 <body>
 <main>
   <h1>Movie suggestions</h1>
-  <p class="sub">Pick a category for each movie, or make a new one. Details come from Wikipedia, so check that each one found the right movie. Accepted movies are added hidden and labeled Friend Submission; untick “Hide on Site” in the sheet to show them. <a href="./">Back to the list</a></p>
+  <p class="sub">Pick a category for each movie, or make a new one. Details come from Wikipedia, so check that each one found the right movie. Accepting puts a movie on the site, labeled Friend Submission. <a href="./">Back to the list</a></p>
   <div id="status" class="status">Loading suggestions…</div>
   <div id="list"></div>
 </main>
@@ -321,7 +321,7 @@
           const ok = r.status === 'Approved';
           el.innerHTML = '<div class="done"><div class="big">' + (ok ? '✅' : '✖️') + '</div><div><b>' + esc(s.title) + ' ' +
             (r.already ? 'was already accepted' : ok ? 'accepted' : 'declined') + '</b><span>' +
-            (ok ? 'Added hidden to the ' + esc(r.tab) + ' tab.' : 'Marked Declined in the sheet.') + '</span></div></div>';
+            (ok ? (r.already ? 'Nothing was added again.' : 'It’s on the site now, under ' + esc(form.genre.value) + '.') : 'Marked Declined in the sheet.') + '</span></div></div>';
           updateCount();
         })
         .catch((e) => { msg.textContent = e.message; buttons.forEach((b) => (b.disabled = false)); ready(); });

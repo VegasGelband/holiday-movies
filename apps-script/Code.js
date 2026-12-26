@@ -237,8 +237,9 @@ function authorize() {
 // Each new suggestion is emailed with a link to the review page (review.html on
 // the site; see below). Older emails carry Approve / Decline buttons that open
 // a confirm page here, and the tap on that page does the work:
-//   Approve → adds the movie to that holiday's "(site)" tab with "Hide on Site"
-//             ticked (fill in genre, poster, etc., and untick it to publish),
+//   Approve → adds the movie to that holiday's "(site)" tab. From the review
+//             page it shows on the site at once; from an old email link it's
+//             added with "Hide on Site" ticked (fill in genre, poster, etc., first),
 //             ticks "Added?" and sets Status to "Approved".
 //   Decline → sets Status to "Declined".
 // Links are signed with a secret kept in Script Properties, so nobody else can
@@ -293,8 +294,8 @@ function notifySuggestion_(row, s) {
     (s.note ? '<blockquote style="margin:0 0 18px;padding:8px 14px;border-left:3px solid #c9a227;background:#f6f3ea">' + escHtml_(s.note) + '</blockquote>' : '') +
     '<p style="margin:0 0 10px">' + btn('🎬 Review suggestions', reviewPageUrl_() + '#row-' + row, '#1f7a4d') + '</p>' +
     '<p style="margin:0;color:#6b7c73;font-size:13px">The review page fills in each movie\'s details from Wikipedia, ' +
-    'so you can pick a genre and accept or decline every waiting suggestion in one place. ' +
-    'Accepted movies are added hidden and labeled Friend Submission; untick "Hide on Site" in the sheet to show them.</p></div>';
+    'so you can pick a category and accept or decline every waiting suggestion in one place. ' +
+    'Nothing shows on the site until you accept it; accepted movies are labeled Friend Submission.</p></div>';
   MailApp.sendEmail({
     to: to,
     subject: '🎬 Movie suggestion: ' + s.title + ' (' + s.year + ') from ' + s.name,
@@ -440,8 +441,8 @@ function ensureColumns_(tabName, count) {
 const FRIEND_TAG = 'Friend Submission';
 
 /**
- * Writes the movie into the first empty row of the holiday's "(site)" tab with
- * "Hide on Site" ticked, touching only the cells it fills.
+ * Writes the movie into the holiday's "(site)" tab, inside its genre's block when
+ * that genre exists, else in the first empty row. Only the cells it fills are touched.
  */
 function addToSiteTab_(h, s, details) {
   const d = details || {};
@@ -455,6 +456,24 @@ function addToSiteTab_(h, s, details) {
   if (col('hidden') < 0) throw new Error('No "Hide on Site" column in ' + h.dataTab + ', so the movie was not added.');
   let r = rows.findIndex((row, i) => i > 0 && !String((row && row[col('title')]) || '').trim());
   if (r < 0) r = Math.max(rows.length, 1);
+  // With a genre that's already in the tab, insert a row inside that genre's
+  // block (by year) so the sheet stays grouped the way the site shows it.
+  const genre = details ? clip(d.genre, 80) : '';
+  if (genre && col('genre') >= 0) {
+    const cellAt = (i, key) => String((rows[i] && rows[i][col(key)]) || '').trim();
+    const same = [];
+    for (let i = 1; i < rows.length; i++) if (cellAt(i, 'title') && cellAt(i, 'genre').toLowerCase() === genre.toLowerCase()) same.push(i);
+    if (same.length) {
+      const year = parseInt(d.year || s.year, 10);
+      const later = same.find((i) => parseInt(cellAt(i, 'year'), 10) > year);
+      const at = later != null ? later : same[same.length - 1] + 1; // 0-based row index to insert at
+      const sheetId = Sheets.Spreadsheets.get(SPREADSHEET_ID, { fields: 'sheets.properties(sheetId,title)' })
+        .sheets.find((x) => x.properties.title === h.dataTab).properties.sheetId;
+      Sheets.Spreadsheets.batchUpdate({ requests: [{ insertDimension: {
+        range: { sheetId, dimension: 'ROWS', startIndex: at, endIndex: at + 1 }, inheritFromBefore: true } }] }, SPREADSHEET_ID);
+      r = at;
+    }
+  }
   const row = r + 1;
   const note = details ? clip(d.notes, 600) : 'Suggested by ' + s.name + (s.note ? ': ' + s.note : '');
   const data = [];
@@ -462,7 +481,9 @@ function addToSiteTab_(h, s, details) {
   put('title', details && clip(d.title, 150) || s.title);
   put('year', details && /^\d{4}$/.test(clip(d.year, 4)) ? clip(d.year, 4) : s.year);
   put('notes', note);
-  put('hidden', true);
+  // From the review page (full details) the movie goes straight onto the site;
+  // from an old email link (title and year only) it's added hidden.
+  put('hidden', !details);
   if (details) {
     put('genre', clip(d.genre, 80));
     put('tag', FRIEND_TAG);
