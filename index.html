@@ -230,7 +230,7 @@
     .p-dots { display: flex; gap: 5px; margin-bottom: 14px; }
     .p-dots span { height: 4px; flex: 1; border-radius: 2px; background: var(--line); }
     .p-dots span.on { background: var(--accent); }
-    #picker h3:focus { outline: none; }
+    #picker h3:focus, #d-title:focus, #a-title:focus { outline: none; }
     #picker h3 { font-family: Fraunces, Georgia, serif; font-size: 24px; line-height: 1.2; margin: 0 40px 4px 0; }
     .p-hint { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
     .p-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
@@ -443,7 +443,7 @@
       <div id="d-poster"></div>
       <div class="d-main">
         <button class="close" id="close" aria-label="Close">×</button>
-        <h3 id="d-title"></h3>
+        <h3 id="d-title" tabindex="-1"></h3>
         <div class="d-sub" id="d-sub"></div>
         <div id="d-body"></div>
       </div>
@@ -460,7 +460,7 @@
   <dialog id="about" aria-labelledby="a-title">
     <div class="about-body">
       <button class="close" type="button" id="about-close" aria-label="Close">×</button>
-      <h3 id="a-title">About this list</h3>
+      <h3 id="a-title" tabindex="-1">About this list</h3>
       <div id="about-content"></div>
     </div>
   </dialog>
@@ -762,6 +762,8 @@
       }
       $('d-body').innerHTML = body;
       $('details').showModal();
+      // Focus the title, not the × the browser would pick, so nothing looks pre-selected.
+      $('d-title').focus({ preventScroll: true });
       $('details').scrollTop = 0;
     }
 
@@ -975,6 +977,7 @@
           h.tags.map((t) => '<span><span class="dot" style="background:' + esc(tagColor(t)) + '"></span>' + esc(tagLabel(t)) + '</span>').join('') +
           '</div>' : '');
       $('about').showModal();
+      $('a-title').focus({ preventScroll: true });
     }
     $('about-open').addEventListener('click', openAbout);
     $('about-close').addEventListener('click', () => $('about').close());
