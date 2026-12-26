@@ -622,10 +622,13 @@
         return bindListExtras();
       }
 
+      // One section per genre, in the order genres first appear in the sheet,
+      // even if a movie in that genre sits further down.
       const groups = [];
+      const byGenre = {};
       movies.forEach((m) => {
-        let g = groups[groups.length - 1];
-        if (!g || g.name !== m.genre) groups.push(g = { name: m.genre, items: [] });
+        let g = byGenre[m.genre || ''];
+        if (!g) groups.push(g = byGenre[m.genre || ''] = { name: m.genre, items: [] });
         g.items.push(m);
       });
 
