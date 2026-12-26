@@ -164,11 +164,13 @@
       if (m) f[m[1].toLowerCase().replace(/ /g, '_')] = m[2];
     });
     const uniq = (a) => [...new Set(a)];
+    const image = String(f.image || '').replace(/\[\[|\]\]/g, '').replace(/^\s*(file|image):/i, '').split('|')[0].trim();
     const writers = uniq(names(f.screenplay).concat(names(f.writer), names(f.writers)));
     return {
       director: uniq(names(f.director)).join(', '),
       writers: (writers.length ? writers : names(f.story)).join(', '),
       stars: uniq(names(f.starring)).slice(0, 5).join(', '),
+      image: /\.(jpe?g|png|gif|webp|svg)$/i.test(image) ? image : '',
     };
   }
 
@@ -180,10 +182,23 @@
     const p = res.query && res.query.pages && res.query.pages[0];
     if (!p || p.missing) return null;
     const text = p.revisions && p.revisions[0] && p.revisions[0].slots.main.content;
-    return Object.assign(parseFilm(text), {
+    const film = parseFilm(text);
+    // The infobox poster. Most posters are non-free, and Wikipedia's page-image
+    // lookup skips those, so ask for the infobox file's own URL first.
+    let poster = '';
+    if (film.image) {
+      try {
+        const info = await wiki({ action: 'query', prop: 'imageinfo', iiprop: 'url', titles: 'File:' + film.image });
+        const ip = info.query && info.query.pages && info.query.pages[0];
+        poster = (ip && ip.imageinfo && ip.imageinfo[0] && ip.imageinfo[0].url) || '';
+      } catch (e) {}
+    }
+    poster = (poster || (p.original && p.original.source) || '').split('?')[0];
+    delete film.image;
+    return Object.assign(film, {
       page: p.title,
       wiki: 'https://en.wikipedia.org/wiki/' + encodeURI(p.title.replace(/ /g, '_')),
-      posterUrl: (p.original && p.original.source) || '',
+      posterUrl: poster,
       isFilm: !!infobox(text || ''),
     });
   }
