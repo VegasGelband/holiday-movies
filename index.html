@@ -21,7 +21,6 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Movie List">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -44,8 +43,16 @@
       font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--ink);
       transition: background .35s ease; min-height: 100vh;
     }
-    /* Opened from the iPhone Home Screen, the page runs under the clock and battery: keep the header below them */
-    .wrap { max-width: 1180px; margin: 0 auto; padding: max(28px, calc(env(safe-area-inset-top) + 10px)) 20px 60px; }
+    /* Home Screen app: iOS 26+ blurs the top of the page unless a solid, full-width fixed bar sits there.
+       This only works without the black-translucent status bar tag. Under about 10px tall, iOS may ignore the bar. */
+    .top-edge { display: none; }
+    @media (display-mode: standalone) {
+      .top-edge {
+        display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 10; pointer-events: none;
+        height: calc(env(safe-area-inset-top) + 12px); background-color: var(--bg); transition: background-color .35s ease;
+      }
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: max(28px, calc(env(safe-area-inset-top) + 20px)) 20px 60px; }
     .m-br { display: none; }
     header h1 {
       font-family: Fraunces, Georgia, serif; font-weight: 800; font-size: clamp(28px, 4.5vw, 46px);
@@ -371,7 +378,7 @@
       .grid > .card:last-child { margin-right: 16px; }
       .genre h2 { margin: 22px 0 4px; font-size: 18px; justify-content: space-between; }
       .genre h2 small { white-space: nowrap; flex: none; }
-      .wrap { padding-top: max(20px, calc(env(safe-area-inset-top) + 10px)); }
+      .wrap { padding-top: max(20px, calc(env(safe-area-inset-top) + 20px)); }
       header { text-align: center; }
       header h1 { font-size: 24px; line-height: 1.15; }
       .m-br { display: inline; }
@@ -391,6 +398,7 @@
   </style>
 </head>
 <body data-theme="halloween">
+  <div class="top-edge" aria-hidden="true"></div>
   <div class="wrap">
     <header>
       <h1 id="title">The Rachel &amp; Vegas<br class="m-br"> Holiday Movie List</h1>
