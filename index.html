@@ -497,7 +497,7 @@
     try { if (localStorage.getItem('hml:view') === 'basic') state.view = 'basic'; } catch (e) {}
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const TAG_COLORS = { vegas: '#e07b1a', rachel: '#a855f7', 'the twilight saga': '#9fc4c9' };
+    const TAG_COLORS = { vegas: '#e07b1a', rachel: '#a855f7', 'friend submission': '#4ade80', 'the twilight saga': '#9fc4c9' };
     const FALLBACK = ['#38bdf8', '#f472b6', '#4ade80', '#facc15'];
     const tagColor = (t) => TAG_COLORS[String(t).toLowerCase()] || FALLBACK[Math.abs([...String(t)].reduce((a, c) => a + c.charCodeAt(0), 0)) % FALLBACK.length];
     const tagLabel = (t) => /^(vegas|rachel)$/i.test(t) ? t + ' recommends' : t;

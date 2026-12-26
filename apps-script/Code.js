@@ -36,8 +36,13 @@ function json_(obj) {
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (body.action !== 'suggest') return json_({ ok: false, error: 'Unknown action.' });
-    return json_(submitSuggestion(body.data || {}));
+    if (body.action === 'suggest') return json_(submitSuggestion(body.data || {}));
+    if (body.action === 'pending') return json_(pendingSuggestions_(body.key));
+    if (body.action === 'review') {
+      checkKey_(body.key);
+      return json_(Object.assign({ ok: true }, decideSuggestion_(body.row, String(body.sig || ''), body.act, body.holiday, body.details || {})));
+    }
+    return json_({ ok: false, error: 'Unknown action.' });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err).replace(/^Exception:\s*/, '') });
   }
@@ -228,9 +233,9 @@ function authorize() {
 
 // ---------------------------------------------------------------------------
 // Reviewing suggestions.
-// Each new suggestion is emailed with Approve / Decline buttons. They open a
-// confirm page here (so an email link scanner can't approve anything), and the
-// tap on that page does the work:
+// Each new suggestion is emailed with a link to the review page (review.html on
+// the site; see below). Older emails carry Approve / Decline buttons that open
+// a confirm page here, and the tap on that page does the work:
 //   Approve → adds the movie to that holiday's "(site)" tab with "Hide on Site"
 //             ticked (fill in genre, poster, etc., and untick it to publish),
 //             ticks "Added?" and sets Status to "Approved".
@@ -285,16 +290,15 @@ function notifySuggestion_(row, s) {
     '<h2 style="margin:0 0 6px;font-size:24px">' + escHtml_(s.title) + ' (' + escHtml_(s.year) + ')</h2>' +
     '<p style="margin:0 0 14px">' + (holiday ? holiday.emoji + ' ' + holiday.name : 'No holiday picked') + '</p>' +
     (s.note ? '<blockquote style="margin:0 0 18px;padding:8px 14px;border-left:3px solid #c9a227;background:#f6f3ea">' + escHtml_(s.note) + '</blockquote>' : '') +
-    '<p style="margin:0 0 10px">' + btn('✅ Approve', reviewUrl_(row, s.stamp, s.title, { act: 'approve' }), '#1f7a4d') +
-    btn('✖️ Decline', reviewUrl_(row, s.stamp, s.title, { act: 'decline' }), '#9b2c2c') + '</p>' +
-    '<p style="margin:0;color:#6b7c73;font-size:13px">Each button opens a page where you confirm with one more tap. ' +
-    'Approved movies are added hidden; fill in their details in the sheet and untick "Hide on Site" to show them.</p></div>';
+    '<p style="margin:0 0 10px">' + btn('🎬 Review suggestions', reviewPageUrl_() + '#row-' + row, '#1f7a4d') + '</p>' +
+    '<p style="margin:0;color:#6b7c73;font-size:13px">The review page fills in each movie\'s details from Wikipedia, ' +
+    'so you can pick a genre and accept or decline every waiting suggestion in one place. ' +
+    'Accepted movies are added hidden and labeled Friend Submission; untick "Hide on Site" in the sheet to show them.</p></div>';
   MailApp.sendEmail({
     to: to,
     subject: '🎬 Movie suggestion: ' + s.title + ' (' + s.year + ') from ' + s.name,
     body: 'New suggestion from ' + s.name + ': ' + s.title + ' (' + s.year + '), ' + (s.holiday || 'no holiday') +
-      (s.note ? '\nNote: ' + s.note : '') + '\n\nApprove: ' + reviewUrl_(row, s.stamp, s.title, { act: 'approve' }) +
-      '\nDecline: ' + reviewUrl_(row, s.stamp, s.title, { act: 'decline' }),
+      (s.note ? '\nNote: ' + s.note : '') + '\n\nReview: ' + reviewPageUrl_() + '#row-' + row,
     htmlBody: html,
     name: 'Holiday Movie List',
   });
@@ -320,7 +324,7 @@ function findSuggestion_(rowParam, sig) {
   return {
     row: r + 1, header, rows, col,
     s: { stamp: cell(r, 'Submitted'), name: cell(r, 'Name'), title: cell(r, 'Title'), year: cell(r, 'Year'),
-         holiday: cell(r, 'Holiday'), note: cell(r, 'Note'), status: cell(r, STATUS_HEADER) },
+         holiday: cell(r, 'Holiday'), note: cell(r, 'Note'), status: cell(r, STATUS_HEADER).replace(/^(true|false)$/i, '') },
   };
 }
 
@@ -369,10 +373,25 @@ function confirmHtml_(p, f) {
 }
 
 function applyReview_(p, f) {
+  const r = decideSuggestion_(f.row, String(p.sig || ''), p.act, p.holiday, null);
+  if (r.already) return '<h1>Already approved</h1><p>' + escHtml_(r.title) + ' was approved earlier, so nothing was added again.</p>';
+  if (r.status === 'Declined') return '<h1>✖️ Declined</h1><p>' + escHtml_(r.title) + ' is marked Declined in the Suggestions tab.</p>';
+  return '<h1>✅ Approved</h1><p>' + escHtml_(r.title) + ' (' + escHtml_(r.year) + ') was added to the <b>' +
+    escHtml_(r.tab) + '</b> tab, hidden for now.</p>' +
+    '<p class="muted">Fill in its genre, poster, and other details in the sheet, then untick "Hide on Site" to show it.</p>';
+}
+
+/**
+ * Approves or declines one suggestion. `details` (from the review page) fills in
+ * genre, director, writers, stars, Wikipedia, and poster; without it only the
+ * title, year, and note are added.
+ */
+function decideSuggestion_(rowParam, sig, act, holidayName, details) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    f = findSuggestion_(f.row, String(p.sig || '')) || f; // re-read under the lock
+    const f = findSuggestion_(rowParam, sig); // read under the lock
+    if (!f) throw new Error('That suggestion is no longer in the sheet.');
     const tab = "'" + SUGGESTIONS_TAB + "'";
     const data = [];
     let statusCol = f.col(STATUS_HEADER);
@@ -382,28 +401,25 @@ function applyReview_(p, f) {
       data.push({ range: tab + '!' + colLetter_(statusCol) + '1', values: [[STATUS_HEADER]] });
     }
     const setCell = (c, v) => data.push({ range: tab + '!' + colLetter_(c) + f.row, values: [[v]] });
+    const out = { title: f.s.title, year: f.s.year };
 
-    if (p.act === 'decline') {
+    if (act === 'decline') {
       setCell(statusCol, 'Declined');
       Sheets.Spreadsheets.Values.batchUpdate({ valueInputOption: 'RAW', data }, SPREADSHEET_ID);
-      return '<h1>✖️ Declined</h1><p>' + escHtml_(f.s.title) + ' is marked Declined in the Suggestions tab.</p>';
+      return Object.assign(out, { status: 'Declined' });
     }
-    if (p.act !== 'approve') throw new Error('Unknown action.');
-    const h = HOLIDAYS.find((x) => x.name === p.holiday);
+    if (act !== 'approve') throw new Error('Unknown action.');
+    const h = HOLIDAYS.find((x) => x.name === holidayName);
     if (!h) throw new Error('Pick a holiday.');
-    if (f.s.status === 'Approved') {
-      return '<h1>Already approved</h1><p>' + escHtml_(f.s.title) + ' was approved earlier, so nothing was added again.</p>';
-    }
+    if (/^approved$/i.test(f.s.status)) return Object.assign(out, { status: 'Approved', already: true, tab: h.dataTab });
 
-    addToSiteTab_(h, f.s);
+    addToSiteTab_(h, f.s, details);
     setCell(statusCol, 'Approved');
     if (f.col('Added?') >= 0) setCell(f.col('Added?'), true);
     if (f.col('Holiday') >= 0 && f.s.holiday !== h.name) setCell(f.col('Holiday'), h.name);
     Sheets.Spreadsheets.Values.batchUpdate({ valueInputOption: 'RAW', data }, SPREADSHEET_ID);
     clearCache();
-    return '<h1>✅ Approved</h1><p>' + escHtml_(f.s.title) + ' (' + escHtml_(f.s.year) + ') was added to the <b>' +
-      escHtml_(h.dataTab) + '</b> tab, hidden for now.</p>' +
-      '<p class="muted">Fill in its genre, poster, and other details in the sheet, then untick "Hide on Site" to show it.</p>';
+    return Object.assign(out, { status: 'Approved', tab: h.dataTab });
   } finally {
     lock.releaseLock();
   }
@@ -420,23 +436,81 @@ function ensureColumns_(tabName, count) {
     sheetId: sheet.properties.sheetId, dimension: 'COLUMNS', length: count - have } }] }, SPREADSHEET_ID);
 }
 
-/** Writes the movie into the first empty row of the holiday's "(site)" tab, touching only the cells it fills. */
-function addToSiteTab_(h, s) {
+const FRIEND_TAG = 'Friend Submission';
+
+/**
+ * Writes the movie into the first empty row of the holiday's "(site)" tab with
+ * "Hide on Site" ticked, touching only the cells it fills.
+ */
+function addToSiteTab_(h, s, details) {
+  const d = details || {};
+  const clip = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max || 300);
+  const url = (v) => (/^https:\/\/[^\s"<>]+$/.test(clip(v, 600)) ? clip(v, 600) : '');
   const tab = "'" + h.dataTab.replace(/'/g, "''") + "'";
   const rows = Sheets.Spreadsheets.Values.get(SPREADSHEET_ID, tab + '!A1:Z').values || [];
   const header = (rows[0] || []).map((x) => KNOWN[String(x).trim().toLowerCase()] || null);
   const col = (key) => header.indexOf(key);
   if (col('title') < 0) throw new Error('No "Title" column in ' + h.dataTab + '.');
+  if (col('hidden') < 0) throw new Error('No "Hide on Site" column in ' + h.dataTab + ', so the movie was not added.');
   let r = rows.findIndex((row, i) => i > 0 && !String((row && row[col('title')]) || '').trim());
   if (r < 0) r = Math.max(rows.length, 1);
   const row = r + 1;
-  const note = 'Suggested by ' + s.name + (s.note ? ': ' + s.note : '');
+  const note = details ? clip(d.notes, 600) : 'Suggested by ' + s.name + (s.note ? ': ' + s.note : '');
   const data = [];
-  const put = (key, v) => { if (col(key) >= 0) data.push({ range: tab + '!' + colLetter_(col(key)) + row, values: [[v]] }); };
-  put('title', s.title);
-  put('year', s.year);
+  const put = (key, v) => { if (col(key) >= 0 && v !== '') data.push({ range: tab + '!' + colLetter_(col(key)) + row, values: [[v]] }); };
+  put('title', details && clip(d.title, 150) || s.title);
+  put('year', details && /^\d{4}$/.test(clip(d.year, 4)) ? clip(d.year, 4) : s.year);
   put('notes', note);
   put('hidden', true);
-  if (col('hidden') < 0) throw new Error('No "Hide on Site" column in ' + h.dataTab + ', so the movie was not added.');
+  if (details) {
+    put('genre', clip(d.genre, 80));
+    put('tag', FRIEND_TAG);
+    put('director', clip(d.director));
+    put('writers', clip(d.writers));
+    put('stars', clip(d.stars));
+    put('wiki', url(d.wiki));
+    put('posterUrl', url(d.posterUrl));
+  }
   Sheets.Spreadsheets.Values.batchUpdate({ valueInputOption: 'RAW', data }, SPREADSHEET_ID);
+}
+
+// ---------------------------------------------------------------------------
+// The review page (review.html on the site) lists every waiting suggestion.
+// It looks each movie up on Wikipedia in your browser, then posts here:
+//   { action: 'pending', key }                       → waiting suggestions + genres
+//   { action: 'review', key, row, sig, act, holiday, details }
+// `key` is a signed value only your review link carries.
+
+const REVIEW_PAGE = 'https://vegasgelband.github.io/holiday-movies/review.html';
+
+function reviewKey_() { return reviewSig_('review-all', 'pending suggestions'); }
+function reviewPageUrl_() { return REVIEW_PAGE + '?key=' + reviewKey_(); }
+
+/** Run from the editor to print your review link. */
+function showReviewLink() { Logger.log(reviewPageUrl_()); }
+
+function checkKey_(key) {
+  if (!key || String(key) !== reviewKey_()) throw new Error('This review link is not valid.');
+}
+
+function pendingSuggestions_(key) {
+  checkKey_(key);
+  const tab = "'" + SUGGESTIONS_TAB + "'";
+  const rows = Sheets.Spreadsheets.Values.get(SPREADSHEET_ID, tab + '!A1:Z').values || [];
+  const header = (rows[0] || []).map((x) => String(x).trim().toLowerCase());
+  const cell = (r, name) => { const i = header.indexOf(name.toLowerCase()); return i < 0 ? '' : String(r[i] == null ? '' : r[i]).trim(); };
+  const pending = [];
+  rows.forEach((r, i) => {
+    if (i === 0 || !cell(r, 'Title')) return;
+    if (/^(approved|declined)$/i.test(cell(r, STATUS_HEADER))) return;
+    pending.push({ row: i + 1, sig: reviewSig_(cell(r, 'Submitted'), cell(r, 'Title')), stamp: cell(r, 'Submitted'),
+      name: cell(r, 'Name'), title: cell(r, 'Title'), year: cell(r, 'Year'), holiday: cell(r, 'Holiday'), note: cell(r, 'Note') });
+  });
+  const data = getMovieData();
+  const holidays = data.holidays.map((h) => {
+    const titles = [];
+    h.entries.forEach((e) => e.films.forEach((m) => titles.push(String(m.title).toLowerCase())));
+    return { name: h.name, emoji: h.emoji, genres: [...new Set(h.entries.map((e) => e.genre).filter(Boolean))], titles };
+  });
+  return { ok: true, pending, holidays };
 }
