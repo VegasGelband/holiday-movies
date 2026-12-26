@@ -49,6 +49,7 @@ function doPost(e) {
 }
 
 function doGet(e) {
+  if (e && e.parameter && e.parameter.review === 'sendlink') return sendReviewLink_();
   if (e && e.parameter && e.parameter.review) return reviewPage_(e.parameter);
   if (e && e.parameter && e.parameter.api === 'data') {
     try { return json_({ ok: true, data: getMovieData() }); }
@@ -485,6 +486,23 @@ const REVIEW_PAGE = 'https://vegasgelband.github.io/holiday-movies/review.html';
 
 function reviewKey_() { return reviewSig_('review-all', 'pending suggestions'); }
 function reviewPageUrl_() { return REVIEW_PAGE + '?key=' + reviewKey_(); }
+
+/** ?review=sendlink emails the review link to you (at most once every 10 minutes). */
+function sendReviewLink_() {
+  const cache = CacheService.getScriptCache();
+  let text = 'Your review link is on its way to your email.';
+  if (cache.get('reviewLinkSent')) text = 'The review link was emailed in the last 10 minutes; check your inbox.';
+  else {
+    cache.put('reviewLinkSent', '1', 600);
+    MailApp.sendEmail({ to: notifyTo_(), subject: '🎬 Your movie suggestion review link', name: 'Holiday Movie List',
+      body: 'Review waiting suggestions here (bookmark it or add it to your Home Screen):\n\n' + reviewPageUrl_(),
+      htmlBody: '<p style="font:16px -apple-system,Helvetica,Arial,sans-serif">Review waiting suggestions here. Bookmark it or add it to your Home Screen.</p>' +
+        '<p><a href="' + escHtml_(reviewPageUrl_()) + '" style="display:inline-block;padding:14px 26px;border-radius:10px;background:#1f7a4d;color:#fff;' +
+        'font:700 17px -apple-system,Helvetica,Arial,sans-serif;text-decoration:none">🎬 Review suggestions</a></p>' });
+  }
+  return HtmlService.createHtmlOutput('<body style="background:#0c1712;color:#f1ede2;font:18px -apple-system,Helvetica,Arial,sans-serif;padding:30px">' +
+    escHtml_(text) + '</body>').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
 
 /** Run from the editor to print your review link. */
 function showReviewLink() { Logger.log(reviewPageUrl_()); }
