@@ -44,7 +44,8 @@
       font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--ink);
       transition: background .35s ease; min-height: 100vh;
     }
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+    /* Opened from the iPhone Home Screen, the page runs under the clock and battery: keep the header below them */
+    .wrap { max-width: 1180px; margin: 0 auto; padding: max(28px, calc(env(safe-area-inset-top) + 10px)) 20px 60px; }
     .m-br { display: none; }
     header h1 {
       font-family: Fraunces, Georgia, serif; font-weight: 800; font-size: clamp(28px, 4.5vw, 46px);
@@ -370,7 +371,7 @@
       .grid > .card:last-child { margin-right: 16px; }
       .genre h2 { margin: 22px 0 4px; font-size: 18px; justify-content: space-between; }
       .genre h2 small { white-space: nowrap; flex: none; }
-      .wrap { padding-top: 20px; }
+      .wrap { padding-top: max(20px, calc(env(safe-area-inset-top) + 10px)); }
       header { text-align: center; }
       header h1 { font-size: 24px; line-height: 1.15; }
       .m-br { display: inline; }
